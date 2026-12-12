@@ -17,13 +17,13 @@
     },
     "openMinutesSecret": {
       "type": "securestring",
+      "minLength": 32,
       "metadata": {
         "description": "OPENMINUTES_SECRET: conservez cette valeur"
       }
     },
     "postgresPassword": {
       "type": "securestring",
-      "minLength": 16,
       "metadata": {
         "description": "Mot de passe PostgreSQL"
       }
