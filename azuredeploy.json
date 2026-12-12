@@ -26,7 +26,7 @@
       "metadata": {
         "description": "Unique Azure DNS label for the VM public IP"
       },
-      "defaultValue": "openminutes-03d272a"
+      "defaultValue": "openminutes-7399b17"
     },
     "adminUsername": {
       "type": "string",
