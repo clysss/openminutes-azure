@@ -62,13 +62,15 @@ openssl rand -hex 24
 
 ### DNS Name Label
 
-Préfixe DNS public de la VM. Il doit être unique dans la région Azure, commencer par une lettre, utiliser uniquement des lettres minuscules, chiffres ou tirets, et se terminer par une lettre ou un chiffre.
+Le champ est prérempli avec `openminutes-<SHA-court>` afin de distinguer facilement les déploiements des différentes révisions du template. La valeur correspond au SHA court du commit utilisé avant la publication du template.
 
-Après déploiement:
+Avant un commit modifiant le template, lancez:
 
-```text
-http://<dns-name-label>.<region>.cloudapp.azure.com:3000
+```bash
+bash scripts/set-dns-default-from-git.sh
 ```
+
+Le script remplace uniquement `parameters.dnsNameLabel.defaultValue` dans `azuredeploy.json` avec `openminutes-` suivi des 7 premiers caractères du commit HEAD courant.
 
 ### VM Size
 
