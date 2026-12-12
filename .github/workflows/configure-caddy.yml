@@ -43,7 +43,7 @@ jobs:
             --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
             --nsg-name openminutes-nsg \
             --name AllowCaddyHTTP \
-            --priority 1000 \
+            --priority 1100 \
             --protocol Tcp \
             --access Allow \
             --direction Inbound \
@@ -54,7 +54,7 @@ jobs:
             --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
             --nsg-name openminutes-nsg \
             --name AllowCaddyHTTPS \
-            --priority 1010 \
+            --priority 1110 \
             --protocol Tcp \
             --access Allow \
             --direction Inbound \
