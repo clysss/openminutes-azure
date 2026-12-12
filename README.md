@@ -82,13 +82,15 @@ Une absence de résultat n’est pas une preuve absolue de disponibilité: Azure
 
 ### Open Minutes Secret
 
-Clé utilisée par OpenMinutes pour chiffrer les secrets enregistrés dans l’application. Cette valeur est obligatoire et doit avoir **au moins 32 caractères** dans ce template.
+Clé utilisée par OpenMinutes pour chiffrer les secrets enregistrés dans l’application. Cette valeur est obligatoire pour OpenMinutes. Le template Azure ne définit aucune longueur minimale.
 
-Générez une valeur forte et aléatoire, sans espaces ni retours à la ligne:
+Vous pouvez, par exemple, générer une valeur aléatoire avec:
 
 ```bash
 openssl rand -hex 32
 ```
+
+Cette commande produit une valeur de 64 caractères; elle n'est pas imposée par le template.
 
 Conservez précieusement cette valeur. La modifier après la première configuration peut rendre illisibles les informations déjà chiffrées. Utilisez exactement la même valeur pour toutes les mises à jour GitHub Actions.
 
