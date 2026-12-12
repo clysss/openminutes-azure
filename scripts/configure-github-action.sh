@@ -96,6 +96,23 @@ fi
 vm_name=$(read_required "Azure VM name" "$vm_name")
 subscription_id=$(read_required "Azure Subscription ID" "$subscription_id")
 tenant_id=$(read_required "Azure Tenant ID" "$tenant_id")
+if [[ -z "$client_id" ]] && [[ -n "$resource_group" ]]; then
+  resource_group_id=$(az group show --name "$resource_group" --query id -o tsv)
+  mapfile -t principal_ids < <(az role assignment list --scope "$resource_group_id" --query "[?principalType=='ServicePrincipal'].principalId" -o tsv | sort -u)
+  for principal_id in "${principal_ids[@]}"; do
+    app_details=$(az ad sp show --id "$principal_id" --query "{appId:appId,displayName:displayName}" -o json 2>/dev/null || true)
+    if [[ -n "$app_details" && "$app_details" != "null" ]]; then
+      candidate_app_id=$(printf '%s' "$app_details" | jq -r '.appId // empty')
+      candidate_name=$(printf '%s' "$app_details" | jq -r '.displayName // empty')
+      if [[ -n "$candidate_app_id" ]] && [[ "${candidate_name,,}" == *openminutes* ]]; then
+        client_id="$candidate_app_id"
+        echo "Found Microsoft Entra application from resource group roles: $candidate_name (Client ID: $client_id)."
+        break
+      fi
+    fi
+  done
+fi
+
 if [[ -z "$client_id" ]]; then
   APP_NAME="openminutes-azure-github-actions"
   existing_app_id=$(az ad app list --display-name "$APP_NAME" --query "[0].appId" -o tsv 2>/dev/null || true)
