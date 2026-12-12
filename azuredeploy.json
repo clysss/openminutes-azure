@@ -283,6 +283,10 @@
     "openMinutesUrl": {
       "type": "string",
       "value": "[concat('http://', reference(resourceId('Microsoft.ContainerInstance/containerGroups', variables('containerGroupName'))).ipAddress.fqdn, ':3000')]"
+    },
+    "openMinutesDataShare": {
+      "type": "string",
+      "value": "[concat(variables('storageAccountName'), '/default/', variables('dataShareName'))]"
     }
   }
 }
