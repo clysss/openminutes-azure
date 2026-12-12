@@ -44,7 +44,7 @@ Ce tag est écrit dans `.env` et appliqué aux images `db` non concernées: les 
 
 ### Open Minutes Secret
 
-Valeur obligatoire utilisée pour chiffrer les clés et jetons enregistrés par OpenMinutes. La source officielle recommande:
+Valeur obligatoire utilisée pour chiffrer les clés et jetons enregistrés par OpenMinutes. OpenMinutes exige au moins 16 caractères. La source officielle recommande:
 
 ```bash
 openssl rand -hex 32
