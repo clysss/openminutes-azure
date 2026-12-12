@@ -1,0 +1,70 @@
+name: Configure Caddy HTTPS
+
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: "Fully qualified public domain, for example meetings.kriboo.net"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Validate domain
+        shell: bash
+        run: |
+          DOMAIN='${{ inputs.domain }}'
+          DOMAIN=$(printf '%s' "$DOMAIN" | xargs | tr '[:upper:]' '[:lower:]')
+          DOMAIN=${DOMAIN%/}
+          DOMAIN=${DOMAIN#https://}
+          DOMAIN=${DOMAIN#http://}
+          DOMAIN=${DOMAIN%%/*}
+          [[ "$DOMAIN" == *.* ]] || { echo "A fully qualified domain is required" >&2; exit 1; }
+          [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ ]] || { echo "Invalid domain format" >&2; exit 1; }
+          echo "domain=$DOMAIN" >> "$GITHUB_OUTPUT"
+        id: domain
+
+      - name: Open Caddy ports
+        run: |
+          az network nsg rule create \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --nsg-name openminutes-nsg \
+            --name AllowCaddyHTTP \
+            --priority 1000 \
+            --protocol Tcp \
+            --access Allow \
+            --direction Inbound \
+            --source-address-prefixes '*' \
+            --destination-port-ranges 80
+
+          az network nsg rule create \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --nsg-name openminutes-nsg \
+            --name AllowCaddyHTTPS \
+            --priority 1010 \
+            --protocol Tcp \
+            --access Allow \
+            --direction Inbound \
+            --source-address-prefixes '*' \
+            --destination-port-ranges 443
+
+      - name: Configure Caddy on the VM
+        run: |
+          az vm run-command invoke \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}" \
+            --command-id RunShellScript \
+            --scripts "cd /tmp && curl -fsSLO https://raw.githubusercontent.com/clysss/openminutes-azure/main/scripts/configure-caddy-https.sh && sudo bash configure-caddy-https.sh --domain '${{ steps.domain.outputs.domain }}'"
