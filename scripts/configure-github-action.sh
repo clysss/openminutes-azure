@@ -39,11 +39,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ "${CODESPACES:-false}" == "true" || -n "${CODESPACE_NAME:-}" ]] || fail "Run this script inside a GitHub Codespaces instance."
-command -v gh >/dev/null || fail "GitHub CLI (gh) is required."
+
 if ! command -v gh >/dev/null 2>&1; then
   echo "GitHub CLI is not installed. Installing it in Codespaces..."
-  type -p curl >/dev/null || sudo apt-get update
-  type -p curl >/dev/null || sudo apt-get install curl -y
+  sudo apt-get update
   sudo apt-get install -y apt-transport-https curl gnupg
   curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
   sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
@@ -59,69 +58,56 @@ fi
 
 gh auth status >/dev/null 2>&1 || gh auth login
 
-
-
 refresh_github_permissions() {
-  echo "Refreshing GitHub CLI repository and workflow permissions..."
   echo "Refreshing GitHub CLI repository and workflow permissions..."
   gh auth refresh -h github.com -s repo,workflow
 }
 
 if ! command -v az >/dev/null 2>&1; then
   echo "Azure CLI is not installed. Installing it in Codespaces..."
-  if command -v apt-get >/dev/null 2>&1; then
-    sudo apt-get update
-    sudo apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg
-    curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > /tmp/microsoft.gpg
-    sudo install -o root -g root -m 644 /tmp/microsoft.gpg /usr/share/keyrings/microsoft-prod.gpg
-    sudo rm -f /tmp/microsoft.gpg
-    AZ_REPO=$(lsb_release -cs)
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list >/dev/null
-    sudo apt-get update
-    sudo apt-get install -y azure-cli
-  else
-    curl -L https://aka.ms/InstallAzureCli | bash
-  fi
+  sudo apt-get update
+  sudo apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg
+  curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > /tmp/microsoft.gpg
+  sudo install -o root -g root -m 644 /tmp/microsoft.gpg /usr/share/keyrings/microsoft-prod.gpg
+  sudo rm -f /tmp/microsoft.gpg
+  AZ_REPO=$(lsb_release -cs)
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list >/dev/null
+  sudo apt-get update
+  sudo apt-get install -y azure-cli
   command -v az >/dev/null 2>&1 || fail "Azure CLI installation failed."
 fi
 
-if command -v az >/dev/null 2>&1; then
-  if ! az account show >/dev/null 2>&1; then
-    echo "Authentication Azure requested. Complete device login in the browser."
-    az login --use-device-code
-  fi
-  subscription_id=$(az account show --query id -o tsv)
-  tenant_id=$(az account show --query tenantId -o tsv)
-else
-  fail "Azure CLI (az) is required. Install it in Codespaces before running this script."
+if ! az account show >/dev/null 2>&1; then
+  echo "Authentication Azure requested. Complete device login in the browser."
+  az login --use-device-code
 fi
+subscription_id=$(az account show --query id -o tsv)
+tenant_id=$(az account show --query tenantId -o tsv)
 
 if [[ -z "$repo" ]]; then
   repo=$(gh repo view --json nameWithOwner --jq '.nameWithOwner') || fail "Cannot determine repository; use -R OWNER/REPOSITORY."
 fi
 
 read_required() { local label="$1" value="$2"; if [[ -n "$value" ]]; then printf '%s' "$value"; else read -r -p "$label: " value; printf '%s' "$value"; fi; }
-if [[ -z "$resource_group" ]] && command -v az >/dev/null 2>&1; then
+
+if [[ -z "$resource_group" ]]; then
   mapfile -t resource_groups < <(az group list --query "[].name" -o tsv | sort)
   if [[ ${#resource_groups[@]} -eq 0 ]]; then
     fail "No Azure resource group is available in the selected subscription."
   fi
   echo "Available Azure resource groups:"
   for i in "${!resource_groups[@]}"; do
-    printf "%2d) %s
-" "$((i+1))" "${resource_groups[$i]}"
+    printf "%2d) %s\n" "$((i+1))" "${resource_groups[$i]}"
   done
   read -r -p "Select a resource group number: " group_number
   [[ "$group_number" =~ ^[0-9]+$ ]] || fail "Invalid resource group number."
   (( group_number >= 1 && group_number <= ${#resource_groups[@]} )) || fail "Resource group number out of range."
   resource_group="${resource_groups[$((group_number-1))]}"
-else
-  resource_group=$(read_required "Azure resource group" "$resource_group")
 fi
+
 vm_name=$(read_required "Azure VM name" "$vm_name")
-subscription_id=$(read_required "Azure Subscription ID" "$subscription_id")
-tenant_id=$(read_required "Azure Tenant ID" "$tenant_id")
-if [[ -z "$client_id" ]] && [[ -n "$resource_group" ]]; then
+
+if [[ -z "$client_id" ]]; then
   resource_group_id=$(az group show --name "$resource_group" --query id -o tsv)
   mapfile -t principal_ids < <(az role assignment list --scope "$resource_group_id" --query "[?principalType=='ServicePrincipal'].principalId" -o tsv | sort -u)
   for principal_id in "${principal_ids[@]}"; do
@@ -146,15 +132,12 @@ if [[ -z "$client_id" ]]; then
     echo "Using existing Microsoft Entra application $APP_NAME (Client ID: $client_id)."
   else
     echo "Creating Microsoft Entra application $APP_NAME..."
-    if ! client_id=$(az ad app create --display-name "$APP_NAME" --query appId -o tsv 2>/dev/null); then
-      fail "Could not create or find a Microsoft Entra application. Azure permissions for Application.ReadWrite.All are required."
-    fi
+    client_id=$(az ad app create --display-name "$APP_NAME" --query appId -o tsv) || fail "Could not create the Microsoft Entra application."
     az ad sp create --id "$client_id" >/dev/null 2>/dev/null || true
     echo "Created Microsoft Entra application $APP_NAME (Client ID: $client_id)."
   fi
 fi
 
-[[ -n "$resource_group" && -n "$vm_name" && -n "$subscription_id" && -n "$tenant_id" && -n "$client_id" ]] || fail "All Azure identifiers are required."
 [[ -n "$resource_group" && -n "$vm_name" && -n "$subscription_id" && -n "$tenant_id" && -n "$client_id" ]] || fail "All Azure identifiers are required."
 
 if [[ "$dry_run" != true ]]; then
@@ -164,19 +147,23 @@ if [[ "$dry_run" != true ]]; then
   fi
 
   subject="repo:${repo}:environment:production"
-  credential_json="{"name":"github-openminutes-production","issuer":"https://token.actions.githubusercontent.com","subject":"$subject","audiences":["api://AzureADTokenExchange"]}"
-  az ad app federated-credential create --id "$object_id" --parameters "$credential_json" >/dev/null 2>&1 || true
+  credential_json=$(printf '{"name":"github-openminutes-production","issuer":"https://token.actions.githubusercontent.com","subject":"%s","audiences":["api://AzureADTokenExchange"]}' "$subject")
+  if az ad app federated-credential create --id "$object_id" --parameters "$credential_json" >/dev/null; then
+    echo "Configured OIDC federated credential: $subject"
+  else
+    echo "OIDC federated credential may already exist or Azure rejected it; checking existing credentials..."
+    az ad app federated-credential list --id "$object_id" --query "[?subject=='$subject'].{name:name,subject:subject}" -o table
+  fi
 
   resource_group_id=$(az group show --name "$resource_group" --query id -o tsv)
   az role assignment create --assignee "$client_id" --role Contributor --scope "$resource_group_id" >/dev/null 2>&1 || true
-  echo "Configured OIDC subject: $subject"
   echo "Confirmed Contributor on resource group $resource_group."
 fi
 
 if [[ "$dry_run" == true ]]; then
   echo "Repository: $repo"
   echo "Variables: AZURE_RESOURCE_GROUP=$resource_group, AZURE_VM_NAME=$vm_name"
-  echo "Secrets: AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID and AZURE_CLIENT_ID are defined"
+  echo "Secrets: AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID and AZENT_ID and AZURE_CLIENT_ID are defined"
   exit 0
 fi
 
@@ -194,9 +181,9 @@ set_github_value() {
   refresh_github_permissions
 
   if [[ "$kind" == "variable" ]]; then
-    gh variable set "$name" --repo "$repo" --body "$value"
+    env -u GITHUB_TOKEN gh variable set "$name" --repo "$repo" --body "$value"
   else
-    printf '%s' "$value" | gh secret set "$name" --repo "$repo"
+    printf '%s' "$value" | env -u GITHUB_TOKEN gh secret set "$name" --repo "$repo"
   fi
 }
 
@@ -213,4 +200,4 @@ echo "1. Create an A record for the public hostname."
 echo "2. Point it to the public IPv4 address of Azure VM $vm_name."
 echo "3. Open TCP ports 80 and 443 in NSG openminutes-nsg."
 echo "4. Run Configure Caddy HTTPS and enter the complete hostname."
-echo "5. Use https://HOSTNAME/api/oauth/google/callback and .../microsoft/callback exactly."
+echo "5. Use https://HOSTNAME/api/oauth/google/callback and https://HOSTNAME/api/oauth/microsoft/callback exactly."
