@@ -52,10 +52,17 @@ if ! command -v gh >/dev/null 2>&1; then
   sudo apt-get install gh -y
 fi
 
-gh auth status >/dev/null 2>&1 || fail "Authenticate with gh auth login."
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  echo "GITHUB_TOKEN is set by the Codespace and would override gh credentials."
+  unset GITHUB_TOKEN
+fi
+
+gh auth status >/dev/null 2>&1 || gh auth login
+
 
 
 refresh_github_permissions() {
+  echo "Refreshing GitHub CLI repository and workflow permissions..."
   echo "Refreshing GitHub CLI repository and workflow permissions..."
   gh auth refresh -h github.com -s repo,workflow
 }
@@ -162,9 +169,9 @@ set_github_value() {
   local value="$3"
 
   if [[ "$kind" == "variable" ]]; then
-    gh variable set "$name" --repo "$repo" --body "$value" && return 0
+    env -u GITHUB_TOKEN gh variable set "$name" --repo "$repo" --body "$value" && return 0
   else
-    printf '%s' "$value" | gh secret set "$name" --repo "$repo" && return 0
+    printf '%s' "$value" | env -u GITHUB_TOKEN gh secret set "$name" --repo "$repo" && return 0
   fi
 
   refresh_github_permissions
