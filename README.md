@@ -31,7 +31,7 @@ Exemple:
 https://meetings.example.com/
 ```
 
-Caddy configure automatiquement le certificat HTTPS et redirige les requêtes vers OpenMinutes sur `127.0.0.1:3000`. Le port `3000` ne doit pas être ajouté à l’URL publique.
+Caddy configure automatiquement le certificat HTTPS et redirige les requêtes vers le service Docker `web:3000`. OpenMinutes reste sur le réseau Docker Compose et ne publie pas le port `3000` sur l'hôte. Le port `3000` ne doit pas être ajouté à l'URL publique.
 
 Les callbacks OAuth sont construits avec ce même domaine:
 
