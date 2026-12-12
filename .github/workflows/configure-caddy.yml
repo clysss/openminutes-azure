@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       domain:
-        description: "Fully qualified public domain, for example meetings.kriboo.net"
+        description: "Fully qualified public domain, for example meetings.xxxx.net"
         required: true
         type: string
 
