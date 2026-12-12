@@ -96,7 +96,21 @@ fi
 vm_name=$(read_required "Azure VM name" "$vm_name")
 subscription_id=$(read_required "Azure Subscription ID" "$subscription_id")
 tenant_id=$(read_required "Azure Tenant ID" "$tenant_id")
-client_id=$(read_required "Azure Client ID" "$client_id")
+if [[ -z "$client_id" ]]; then
+  APP_NAME="openminutes-azure-github-actions"
+  existing_app_id=$(az ad app list --display-name "$APP_NAME" --query "[0].appId" -o tsv 2>/dev/null || true)
+  if [[ -n "$existing_app_id" && "$existing_app_id" != "null" ]]; then
+    client_id="$existing_app_id"
+    echo "Using existing Microsoft Entra application $APP_NAME (Client ID: $client_id)."
+  else
+    echo "Creating Microsoft Entra application $APP_NAME..."
+    if ! client_id=$(az ad app create --display-name "$APP_NAME" --query appId -o tsv 2>/dev/null); then
+      fail "Could not create or find a Microsoft Entra application. Azure permissions for Application.ReadWrite.All are required."
+    fi
+    az ad sp create --id "$client_id" >/dev/null 2>/dev/null || true
+    echo "Created Microsoft Entra application $APP_NAME (Client ID: $client_id)."
+  fi
+fi
 
 [[ -n "$resource_group" && -n "$vm_name" && -n "$subscription_id" && -n "$tenant_id" && -n "$client_id" ]] || fail "All Azure identifiers are required."
 
