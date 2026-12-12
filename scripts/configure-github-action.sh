@@ -60,8 +60,10 @@ if [[ "${CODESPACES:-false}" != "true" && -z "${CODESPACE_NAME:-}" ]]; then
 fi
 
 command -v gh >/dev/null 2>&1 || fail "GitHub CLI (gh) n'est pas installé dans ce Codespace."
-command -v az >/dev/null 2>&1 || az_available=false
-az_available=true
+az_available=false
+if command -v az >/dev/null 2>&1; then
+  az_available=true
+fi
 
 gh auth status >/dev/null 2>&1 || fail "Authentifiez GitHub CLI avec: gh auth login"
 
