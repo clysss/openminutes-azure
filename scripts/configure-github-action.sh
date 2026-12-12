@@ -42,6 +42,12 @@ done
 command -v gh >/dev/null || fail "GitHub CLI (gh) is required."
 gh auth status >/dev/null 2>&1 || fail "Authenticate with gh auth login."
 
+
+refresh_github_permissions() {
+  echo "Refreshing GitHub CLI repository and workflow permissions..."
+  gh auth refresh -h github.com -s repo,workflow
+}
+
 if ! command -v az >/dev/null 2>&1; then
   echo "Azure CLI is not installed. Installing it in Codespaces..."
   if command -v apt-get >/dev/null 2>&1; then
@@ -138,16 +144,30 @@ if [[ "$dry_run" == true ]]; then
   exit 0
 fi
 
-if ! gh variable set AZURE_RESOURCE_GROUP --repo "$repo" --body "$resource_group"; then
-  echo "GitHub rejected repository Actions variable writes." >&2
-  echo "Refresh the GitHub CLI user token: gh auth refresh -h github.com -s repo,workflow" >&2
-  echo "Or configure AZURE_RESOURCE_GROUP and AZURE_VM_NAME manually in Repository Settings > Secrets and variables > Actions." >&2
-  exit 1
-fi
+set_github_value() {
+  local kind="$1"
+  local name="$2"
+  local value="$3"
 
+  if [[ "$kind" == "variable" ]]; then
+    gh variable set "$name" --repo "$repo" --body "$value" && return 0
+  else
+    printf '%s' "$value" | gh secret set "$name" --repo "$repo" && return 0
+  fi
 
-gh variable set AZURE_VM_NAME --repo "$repo" --body "$vm_name"
-printf '%s' "$subscription_id" | gh secret set AZURE_SUBSCRIPTION_ID --repo "$repo" || fail "GitHub rejected secret writes. Run gh auth refresh -h github.com -s repo,workflow or configure secrets manually."
-printf '%s' "$tenant_id" | gh secret set AZURE_TENANT_ID --repo "$repo" || fail "GitHub rejected secret writes. Run gh auth refresh -h github.com -s repo,workflow or configure secrets manually."
-printf '%s' "$client_id" | gh secret set AZURE_CLIENT_ID --repo "$repo" || fail "GitHub rejected secret writes. Run gh auth refresh -h github.com -s repo,workflow or configure secrets manually."
+  refresh_github_permissions
+
+  if [[ "$kind" == "variable" ]]; then
+    gh variable set "$name" --repo "$repo" --body "$value"
+  else
+    printf '%s' "$value" | gh secret set "$name" --repo "$repo"
+  fi
+}
+
+set_github_value variable AZURE_RESOURCE_GROUP "$resource_group"
+set_github_value variable AZURE_VM_NAME "$vm_name"
+set_github_value secret AZURE_SUBSCRIPTION_ID "$subscription_id"
+set_github_value secret AZURE_TENANT_ID "$tenant_id"
+set_github_value secret AZURE_CLIENT_ID "$client_id"
+
 echo "GitHub Actions is configured for repository $repo."
