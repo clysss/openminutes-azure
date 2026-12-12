@@ -6,25 +6,45 @@
       "type": "string",
       "defaultValue": "0.1",
       "metadata": {
-        "description": "Tag officiel des images OpenMinutes"
-      }
-    },
-    "dnsNameLabel": {
-      "type": "string",
-      "metadata": {
-        "description": "Nom DNS globalement unique"
+        "description": "OpenMinutes release line, for example 0.1 or 0.1.3"
       }
     },
     "openMinutesSecret": {
       "type": "securestring",
       "metadata": {
-        "description": "OPENMINUTES_SECRET: conservez cette valeur"
+        "description": "OPENMINUTES_SECRET from OpenMinutes"
       }
     },
     "postgresPassword": {
       "type": "securestring",
       "metadata": {
-        "description": "Mot de passe PostgreSQL"
+        "description": "Password for the PostgreSQL container in Docker Compose"
+      }
+    },
+    "dnsNameLabel": {
+      "type": "string",
+      "metadata": {
+        "description": "Unique Azure DNS label for the VM public IP"
+      }
+    },
+    "adminUsername": {
+      "type": "string",
+      "defaultValue": "azureuser",
+      "metadata": {
+        "description": "VM administrator username"
+      }
+    },
+    "adminPublicKey": {
+      "type": "string",
+      "metadata": {
+        "description": "SSH public key for VM administration"
+      }
+    },
+    "vmSize": {
+      "type": "string",
+      "defaultValue": "Standard_D4s_v3",
+      "metadata": {
+        "description": "VM size; OpenMinutes sizing recommends 1 vCPU and 1.5 GB RAM per concurrent meeting plus about 1 GB base"
       }
     },
     "location": {
@@ -33,260 +53,197 @@
     }
   },
   "variables": {
-    "storageAccountName": "[concat('om', uniqueString(resourceGroup().id, deployment().name))]",
-    "containerGroupName": "openminutes",
-    "dataShareName": "openminutes-data",
-    "databaseUrl": "[concat('postgres://openminutes:', uriComponent(parameters('postgresPassword')), '@', variables('databaseHost'), ':5432/openminutes?sslmode=require')]",
-    "registry": "ghcr.io/dennisklappe",
-    "postgresServerName": "[concat('openminutes-', uniqueString(resourceGroup().id, deployment().name))]",
-    "postgresDatabaseName": "openminutes",
-    "databaseHost": "[concat(variables('postgresServerName'), '.postgres.database.azure.com')]"
+    "vmName": "openminutes-vm",
+    "nicName": "openminutes-nic",
+    "nsgName": "openminutes-nsg",
+    "vnetName": "openminutes-vnet",
+    "subnetName": "openminutes-subnet",
+    "publicIpName": "openminutes-ip",
+    "osDiskName": "openminutes-osdisk",
+    "installScript": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y ca-certificates curl\ncurl -fsSL https://get.docker.com | sh\nmkdir -p /opt/openminutes\ncd /opt/openminutes\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nOPENMINUTES_SECRET=$(printf '%s' '__OPENMINUTES_SECRET_BASE64__' | base64 -d)\nPOSTGRES_PASSWORD=$(printf '%s' '__POSTGRES_PASSWORD_BASE64__' | base64 -d)\ncat > .env <<EOF\nOPENMINUTES_SECRET=$OPENMINUTES_SECRET\nPOSTGRES_PASSWORD=$POSTGRES_PASSWORD\nOPENMINUTES_TAG=__OPENMINUTES_TAG__\nOPENMINUTES_PORT=3000\nTZ=UTC\nEOF\ncat > update.sh <<'UPDATE_EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/openminutes\nTAG=\"${1:-0.1}\"\nsed -i \"s/^OPENMINUTES_TAG=.*/OPENMINUTES_TAG=$TAG/\" .env\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nBACKUP_DATE=$(date +%F-%H%M%S)\ndocker compose exec -T db pg_dump -U openminutes -Fc openminutes > \"openminutes-$BACKUP_DATE.dump\" || true\ndocker compose pull\ndocker compose up -d\nUPDATE_EOF\nchmod 700 update.sh .env\nchmod 700 /opt/openminutes\nsystemctl enable docker\nsystemctl restart docker\ndocker compose pull\ndocker compose up -d\n"
   },
   "resources": [
     {
-      "type": "Microsoft.Storage/storageAccounts",
-      "apiVersion": "2023-05-01",
-      "name": "[variables('storageAccountName')]",
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('nsgName')]",
       "location": "[parameters('location')]",
-      "sku": {
-        "name": "Standard_LRS"
-      },
-      "kind": "StorageV2",
       "properties": {
-        "supportsHttpsTrafficOnly": true
+        "securityRules": [
+          {
+            "name": "AllowSSH",
+            "properties": {
+              "priority": 1000,
+              "direction": "Inbound",
+              "access": "Allow",
+              "protocol": "Tcp",
+              "sourcePortRange": "*",
+              "destinationPortRange": "22",
+              "sourceAddressPrefix": "Internet",
+              "destinationAddressPrefix": "*"
+            }
+          },
+          {
+            "name": "AllowOpenMinutes",
+            "properties": {
+              "priority": 1010,
+              "direction": "Inbound",
+              "access": "Allow",
+              "protocol": "Tcp",
+              "sourcePortRange": "*",
+              "destinationPortRange": "3000",
+              "sourceAddressPrefix": "Internet",
+              "destinationAddressPrefix": "*"
+            }
+          }
+        ]
       }
     },
     {
-      "type": "Microsoft.Storage/storageAccounts/fileServices",
-      "apiVersion": "2023-05-01",
-      "name": "[concat(variables('storageAccountName'), '/default')]",
-      "dependsOn": [
-        "[resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName'))]"
-      ],
-      "properties": {}
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('vnetName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "addressSpace": {
+          "addressPrefixes": [
+            "10.0.0.0/16"
+          ]
+        },
+        "subnets": [
+          {
+            "name": "[variables('subnetName')]",
+            "properties": {
+              "addressPrefix": "10.0.0.0/24"
+            }
+          }
+        ]
+      }
     },
     {
-      "type": "Microsoft.DBforPostgreSQL/flexibleServers",
-      "apiVersion": "2024-08-01",
-      "name": "[variables('postgresServerName')]",
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('publicIpName')]",
       "location": "[parameters('location')]",
       "sku": {
-        "name": "Standard_B1ms",
-        "tier": "Burstable"
+        "name": "Standard"
       },
       "properties": {
-        "administratorLogin": "openminutes",
-        "administratorLoginPassword": "[parameters('postgresPassword')]",
-        "version": "17",
-        "authConfig": {
-          "activeDirectoryAuth": "Disabled",
-          "passwordAuth": "Enabled"
-        },
-        "network": {
-          "publicNetworkAccess": "Enabled"
-        },
-        "storage": {
-          "storageSizeGB": 32
+        "publicIPAllocationMethod": "Static",
+        "dnsSettings": {
+          "domainNameLabel": "[parameters('dnsNameLabel')]"
         }
       }
     },
     {
-      "type": "Microsoft.DBforPostgreSQL/flexibleServers/databases",
-      "apiVersion": "2024-08-01",
-      "name": "[concat(variables('postgresServerName'), '/openminutes')]",
-      "dependsOn": [
-        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]"
-      ],
-      "properties": {
-        "charset": "UTF8",
-        "collation": "en_US.UTF-8"
-      }
-    },
-    {
-      "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
-      "apiVersion": "2024-08-01",
-      "name": "[concat(variables('postgresServerName'), '/AllowAllAzureServices')]",
-      "dependsOn": [
-        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]"
-      ],
-      "properties": {
-        "startIpAddress": "0.0.0.0",
-        "endIpAddress": "0.0.0.0"
-      }
-    },
-    {
-      "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
-      "apiVersion": "2023-05-01",
-      "name": "[concat(variables('storageAccountName'), '/default/', variables('dataShareName'))]",
-      "dependsOn": [
-        "[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageAccountName'), 'default')]"
-      ],
-      "properties": {
-        "shareQuota": 100
-      }
-    },
-    {
-      "type": "Microsoft.ContainerInstance/containerGroups",
-      "apiVersion": "2023-05-01",
-      "name": "[variables('containerGroupName')]",
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('nicName')]",
       "location": "[parameters('location')]",
       "dependsOn": [
-        "[resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', variables('storageAccountName'), 'default', variables('dataShareName'))]",
-        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/databases', variables('postgresServerName'), variables('postgresDatabaseName'))]"
+        "[resourceId('Microsoft.Network/virtualNetworks', variables('vnetName'))]",
+        "[resourceId('Microsoft.Network/publicIPAddresses', variables('publicIpName'))]",
+        "[resourceId('Microsoft.Network/networkSecurityGroups', variables('nsgName'))]"
       ],
       "properties": {
-        "osType": "Linux",
-        "restartPolicy": "Always",
-        "ipAddress": {
-          "type": "Public",
-          "dnsNameLabel": "[parameters('dnsNameLabel')]",
-          "ports": [
-            {
-              "protocol": "TCP",
-              "port": 3000
-            }
-          ]
+        "networkSecurityGroup": {
+          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', variables('nsgName'))]"
         },
-        "containers": [
+        "ipConfigurations": [
           {
-            "name": "web",
+            "name": "openminutes-ipconfig",
             "properties": {
-              "image": "[concat(variables('registry'), '/openminutes-web:', parameters('openMinutesTag'))]",
-              "resources": {
-                "requests": {
-                  "cpu": 1,
-                  "memoryInGB": 2
-                }
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), variables('subnetName'))]"
               },
-              "ports": [
-                {
-                  "port": 3000
-                }
-              ],
-              "environmentVariables": [
-                {
-                  "name": "DATABASE_URL",
-                  "secureValue": "[variables('databaseUrl')]"
-                },
-                {
-                  "name": "OPENMINUTES_SECRET",
-                  "secureValue": "[parameters('openMinutesSecret')]"
-                },
-                {
-                  "name": "OPENMINUTES_DATA_DIR",
-                  "value": "/data"
-                },
-                {
-                  "name": "TZ",
-                  "value": "UTC"
-                },
-                {
-                  "name": "OPENMINUTES_AUTH",
-                  "value": "password"
-                }
-              ],
-              "volumeMounts": [
-                {
-                  "name": "data",
-                  "mountPath": "/data"
-                }
-              ]
-            }
-          },
-          {
-            "name": "worker",
-            "properties": {
-              "image": "[concat(variables('registry'), '/openminutes-worker:', parameters('openMinutesTag'))]",
-              "resources": {
-                "requests": {
-                  "cpu": 1,
-                  "memoryInGB": 2
-                }
-              },
-              "environmentVariables": [
-                {
-                  "name": "DATABASE_URL",
-                  "secureValue": "[variables('databaseUrl')]"
-                },
-                {
-                  "name": "OPENMINUTES_SECRET",
-                  "secureValue": "[parameters('openMinutesSecret')]"
-                },
-                {
-                  "name": "OPENMINUTES_DATA_DIR",
-                  "value": "/data"
-                },
-                {
-                  "name": "TZ",
-                  "value": "UTC"
-                }
-              ],
-              "volumeMounts": [
-                {
-                  "name": "data",
-                  "mountPath": "/data"
-                }
-              ]
-            }
-          },
-          {
-            "name": "bot",
-            "properties": {
-              "image": "[concat(variables('registry'), '/openminutes-bot:', parameters('openMinutesTag'))]",
-              "resources": {
-                "requests": {
-                  "cpu": 2,
-                  "memoryInGB": 4
-                }
-              },
-              "environmentVariables": [
-                {
-                  "name": "DATABASE_URL",
-                  "secureValue": "[variables('databaseUrl')]"
-                },
-                {
-                  "name": "OPENMINUTES_SECRET",
-                  "secureValue": "[parameters('openMinutesSecret')]"
-                },
-                {
-                  "name": "OPENMINUTES_DATA_DIR",
-                  "value": "/data"
-                },
-                {
-                  "name": "TZ",
-                  "value": "UTC"
-                }
-              ],
-              "volumeMounts": [
-                {
-                  "name": "data",
-                  "mountPath": "/data"
-                }
-              ]
-            }
-          }
-        ],
-        "volumes": [
-          {
-            "name": "data",
-            "azureFile": {
-              "shareName": "[variables('dataShareName')]",
-              "storageAccountName": "[variables('storageAccountName')]",
-              "storageAccountKey": "[listKeys(resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName')), '2023-05-01').keys[0].value]"
+              "privateIPAllocationMethod": "Dynamic",
+              "publicIPAddress": {
+                "id": "[resourceId('Microsoft.Network/publicIPAddresses', variables('publicIpName'))]"
+              }
             }
           }
         ]
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2023-09-01",
+      "name": "[variables('vmName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]"
+      ],
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "[parameters('vmSize')]"
+        },
+        "storageProfile": {
+          "imageReference": {
+            "publisher": "Canonical",
+            "offer": "0001-com-ubuntu-server-jammy",
+            "sku": "22_04-lts-gen2",
+            "version": "latest"
+          },
+          "osDisk": {
+            "name": "[variables('osDiskName')]",
+            "createOption": "FromImage",
+            "diskSizeGB": 64,
+            "managedDisk": {
+              "storageAccountType": "Premium_LRS"
+            }
+          }
+        },
+        "osProfile": {
+          "computerName": "openminutes",
+          "adminUsername": "[parameters('adminUsername')]",
+          "linuxConfiguration": {
+            "disablePasswordAuthentication": true,
+            "ssh": {
+              "publicKeys": [
+                {
+                  "path": "[concat('/home/', parameters('adminUsername'), '/.ssh/authorized_keys')]",
+                  "keyData": "[parameters('adminPublicKey')]"
+                }
+              ]
+            }
+          }
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines/extensions",
+      "apiVersion": "2023-09-01",
+      "name": "[concat(variables('vmName'), '/install-openminutes')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/virtualMachines', variables('vmName'))]"
+      ],
+      "properties": {
+        "publisher": "Microsoft.Azure.Extensions",
+        "type": "CustomScript",
+        "typeHandlerVersion": "2.1",
+        "autoUpgradeMinorVersion": true,
+        "protectedSettings": {
+          "script": "[replace(replace(replace(variables('installScript'), '__OPENMINUTES_SECRET_BASE64__', base64(parameters('openMinutesSecret'))), '__POSTGRES_PASSWORD_BASE64__', base64(parameters('postgresPassword'))), '__OPENMINUTES_TAG__', parameters('openMinutesTag'))]"
+        }
       }
     }
   ],
   "outputs": {
     "openMinutesUrl": {
       "type": "string",
-      "value": "[concat('http://', reference(resourceId('Microsoft.ContainerInstance/containerGroups', variables('containerGroupName'))).ipAddress.fqdn, ':3000')]"
+      "value": "[concat('http://', reference(resourceId('Microsoft.Network/publicIPAddresses', variables('publicIpName')), '2023-11-01').dnsSettings.fqdn, ':3000')]"
     },
-    "openMinutesDataShare": {
+    "openMinutesSsh": {
       "type": "string",
-      "value": "[concat(variables('storageAccountName'), '/default/', variables('dataShareName'))]"
+      "value": "[concat('ssh ', parameters('adminUsername'), '@', reference(resourceId('Microsoft.Network/publicIPAddresses', variables('publicIpName')), '2023-11-01').dnsSettings.fqdn)]"
     }
   }
 }
