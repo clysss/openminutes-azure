@@ -133,13 +133,13 @@ Create a GitHub Codespace once, open a terminal, authenticate GitHub CLI, and ru
 bash scripts/configure-github-action.sh
 ```
 
-The script asks for:
+The script:
 
-- `AZURE_RESOURCE_GROUP`;
-- `AZURE_VM_NAME`, for example `openminutes-vm`;
-- Azure Subscription ID;
-- Azure Tenant ID;
-- Azure Client ID of the application configured for OIDC.
+- logs in to Azure with `az login --use-device-code` if necessary;
+- retrieves the active Azure Subscription ID and Tenant ID;
+- displays the accessible resource groups and asks you to select one by number;
+- asks for `AZURE_VM_NAME`, for example `openminutes-vm`;
+- asks for the Azure Client ID of the application configured for OIDC.
 
 It stores these values through GitHub CLI:
 
