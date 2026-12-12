@@ -85,7 +85,7 @@ Taille Azure de la VM. Pour une réunion simultanée légère, la taille par dé
 7. Lancez le déploiement.
 8. Lancez le déploiement et attendez l'installation de Docker Compose.
 
-À la fin, ouvrez `openMinutesUrl` affichée dans les sorties du déploiement. Pour consulter l'état ou les logs sans ouvrir une connexion SSH, utilisez Azure Run Command depuis Azure CLI:
+À la fin, ouvrez `openMinutesUrl` affichée dans les sorties du déploiement. La VM reçoit automatiquement un mot de passe généré par ARM. Le port SSH n'est pas exposé et les opérations utilisent Azure Run Command depuis Azure CLI:
 
 ```bash
 az vm run-command invoke \
