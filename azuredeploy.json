@@ -34,12 +34,6 @@
         "description": "VM administrator username"
       }
     },
-    "adminPublicKey": {
-      "type": "string",
-      "metadata": {
-        "description": "SSH public key for VM administration"
-      }
-    },
     "vmSize": {
       "type": "string",
       "defaultValue": "Standard_D4s_v3",
@@ -70,19 +64,6 @@
       "location": "[parameters('location')]",
       "properties": {
         "securityRules": [
-          {
-            "name": "AllowSSH",
-            "properties": {
-              "priority": 1000,
-              "direction": "Inbound",
-              "access": "Allow",
-              "protocol": "Tcp",
-              "sourcePortRange": "*",
-              "destinationPortRange": "22",
-              "sourceAddressPrefix": "Internet",
-              "destinationAddressPrefix": "*"
-            }
-          },
           {
             "name": "AllowOpenMinutes",
             "properties": {
@@ -197,15 +178,7 @@
           "computerName": "openminutes",
           "adminUsername": "[parameters('adminUsername')]",
           "linuxConfiguration": {
-            "disablePasswordAuthentication": true,
-            "ssh": {
-              "publicKeys": [
-                {
-                  "path": "[concat('/home/', parameters('adminUsername'), '/.ssh/authorized_keys')]",
-                  "keyData": "[parameters('adminPublicKey')]"
-                }
-              ]
-            }
+            "disablePasswordAuthentication": false
           }
         },
         "networkProfile": {
@@ -240,10 +213,6 @@
     "openMinutesUrl": {
       "type": "string",
       "value": "[concat('http://', reference(resourceId('Microsoft.Network/publicIPAddresses', variables('publicIpName')), '2023-11-01').dnsSettings.fqdn, ':3000')]"
-    },
-    "openMinutesSsh": {
-      "type": "string",
-      "value": "[concat('ssh ', parameters('adminUsername'), '@', reference(resourceId('Microsoft.Network/publicIPAddresses', variables('publicIpName')), '2023-11-01').dnsSettings.fqdn)]"
     }
   }
 }
