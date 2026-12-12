@@ -87,7 +87,30 @@ Taille Azure de la VM. Pour une réunion simultanée légère, la taille par dé
 7. Lancez le déploiement.
 8. Lancez le déploiement et attendez l'installation de Docker Compose.
 
-À la fin, ouvrez `openMinutesUrl` affichée dans les sorties du déploiement. La VM utilise une clé publique SSH interne, sans mot de passe administrateur utilisateur. Le port SSH n'est pas exposé et les opérations utilisent Azure Run Command depuis Azure CLI:
+À la fin, ouvrez `openMinutesUrl` affichée dans les **sorties du déploiement**:
+
+1. Dans Azure Portal, ouvrez le groupe de ressources.
+2. Sélectionnez **Deployments** dans le menu, puis le déploiement portant le nom du template.
+3. Ouvrez **Outputs**.
+4. Cliquez sur la valeur `openMinutesUrl`, ou copiez son adresse HTTP.
+
+L’URL a généralement cette forme:
+
+```text
+http://openminutes-<dns-label>.francecentral.cloudapp.azure.com:3000
+```
+
+Si vous avez choisi une autre région, remplacez `francecentral` par cette région. Les adresses Azure peuvent être vérifiées dans le portail avec **Machine virtuelle > openminutes-vm > IP publique**.
+
+Vous pouvez aussi retrouver l’adresse depuis Azure CLI:
+
+```powershell
+az network public-ip show --resource-group <groupe-de-ressources> --name openminutes-ip --query "dnsSettings.fqdn" -o tsv
+```
+
+Ajoutez ensuite `:3000` à l’adresse affichée. L’application écoute sur le port 3000 du serveur Docker Compose.
+
+Les sorties du déploiement exposent également `openMinutesUrl`. La VM utilise une clé publique SSH interne, sans mot de passe administrateur utilisateur. Le port SSH n'est pas exposé et les opérations utilisent Azure Run Command depuis Azure CLI:
 
 ```bash
 az vm run-command invoke \
