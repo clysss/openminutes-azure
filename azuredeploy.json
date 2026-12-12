@@ -17,7 +17,6 @@
     },
     "openMinutesSecret": {
       "type": "securestring",
-      "minLength": 32,
       "metadata": {
         "description": "OPENMINUTES_SECRET: conservez cette valeur"
       }
