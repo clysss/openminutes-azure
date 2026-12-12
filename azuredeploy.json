@@ -47,9 +47,9 @@
     },
     "adminPassword": {
       "type": "securestring",
-      "defaultValue": "[concat(uniqueString(resourceGroup().id, deployment().name), 'A1!', uniqueString(subscription().subscriptionId))]",
+      "defaultValue": "[concat('Az-', substring(uniqueString(resourceGroup().id, deployment().name), 0, 12), 'aZ9!')]",
       "metadata": {
-        "description": "Generated administrator password for Azure VM guest provisioning; Azure Run Command is used for operations"
+        "description": "Generated VM administrator password satisfying Azure complexity requirements"
       }
     }
   },
