@@ -58,7 +58,23 @@ if [[ -z "$repo" ]]; then
 fi
 
 read_required() { local label="$1" value="$2"; if [[ -n "$value" ]]; then printf '%s' "$value"; else read -r -p "$label: " value; printf '%s' "$value"; fi; }
-resource_group=$(read_required "Azure resource group" "$resource_group")
+if [[ -z "$resource_group" ]] && command -v az >/dev/null 2>&1; then
+  mapfile -t resource_groups < <(az group list --query "[].name" -o tsv | sort)
+  if [[ ${#resource_groups[@]} -eq 0 ]]; then
+    fail "No Azure resource group is available in the selected subscription."
+  fi
+  echo "Available Azure resource groups:"
+  for i in "${!resource_groups[@]}"; do
+    printf "%2d) %s
+" "$((i+1))" "${resource_groups[$i]}"
+  done
+  read -r -p "Select a resource group number: " group_number
+  [[ "$group_number" =~ ^[0-9]+$ ]] || fail "Invalid resource group number."
+  (( group_number >= 1 && group_number <= ${#resource_groups[@]} )) || fail "Resource group number out of range."
+  resource_group="${resource_groups[$((group_number-1))]}"
+else
+  resource_group=$(read_required "Azure resource group" "$resource_group")
+fi
 vm_name=$(read_required "Azure VM name" "$vm_name")
 subscription_id=$(read_required "Azure Subscription ID" "$subscription_id")
 tenant_id=$(read_required "Azure Tenant ID" "$tenant_id")
