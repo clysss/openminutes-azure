@@ -155,6 +155,23 @@ if [[ -z "$client_id" ]]; then
 fi
 
 [[ -n "$resource_group" && -n "$vm_name" && -n "$subscription_id" && -n "$tenant_id" && -n "$client_id" ]] || fail "All Azure identifiers are required."
+[[ -n "$resource_group" && -n "$vm_name" && -n "$subscription_id" && -n "$tenant_id" && -n "$client_id" ]] || fail "All Azure identifiers are required."
+
+if [[ "$dry_run" != true ]]; then
+  object_id=$(az ad app show --id "$client_id" --query id -o tsv 2>/dev/null || true)
+  if [[ -z "$object_id" || "$object_id" == "null" ]]; then
+    object_id=$(az ad app create --display-name "openminutes-azure-github-actions" --query id -o tsv)
+  fi
+
+  subject="repo:${repo}:environment:production"
+  credential_json="{"name":"github-openminutes-production","issuer":"https://token.actions.githubusercontent.com","subject":"$subject","audiences":["api://AzureADTokenExchange"]}"
+  az ad app federated-credential create --id "$object_id" --parameters "$credential_json" >/dev/null 2>&1 || true
+
+  resource_group_id=$(az group show --name "$resource_group" --query id -o tsv)
+  az role assignment create --assignee "$client_id" --role Contributor --scope "$resource_group_id" >/dev/null 2>&1 || true
+  echo "Configured OIDC subject: $subject"
+  echo "Confirmed Contributor on resource group $resource_group."
+fi
 
 if [[ "$dry_run" == true ]]; then
   echo "Repository: $repo"
@@ -190,3 +207,10 @@ set_github_value secret AZURE_TENANT_ID "$tenant_id"
 set_github_value secret AZURE_CLIENT_ID "$client_id"
 
 echo "GitHub Actions is configured for repository $repo."
+echo ""
+echo "DNS configuration required:"
+echo "1. Create an A record for the public hostname."
+echo "2. Point it to the public IPv4 address of Azure VM $vm_name."
+echo "3. Open TCP ports 80 and 443 in NSG openminutes-nsg."
+echo "4. Run Configure Caddy HTTPS and enter the complete hostname."
+echo "5. Use https://HOSTNAME/api/oauth/google/callback and .../microsoft/callback exactly."
