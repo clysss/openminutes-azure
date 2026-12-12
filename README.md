@@ -44,13 +44,13 @@ Ce tag est écrit dans `.env` et appliqué aux images `db` non concernées: les 
 
 ### Open Minutes Secret
 
-Valeur obligatoire utilisée pour chiffrer les clés et jetons enregistrés par OpenMinutes. OpenMinutes exige au moins 16 caractères. La source officielle recommande:
+OpenMinutes exige `OPENMINUTES_SECRET`. Le template le genere automatiquement sur la VM avec la meme commande que le guide officiel:
 
 ```bash
-openssl rand -hex 32
+echo "OPENMINUTES_SECRET=$(openssl rand -hex 32)" > .env
 ```
 
-Conservez cette valeur avec vos sauvegardes. Sans elle, les secrets enregistrés ne peuvent pas être déchiffrés.
+La valeur est creee une seule fois lors du premier demarrage dans `/opt/openminutes/.env`. Elle n'est pas demandee dans le portail Azure et n'est pas envoyee dans GitHub. Conservez `.env` avec les sauvegardes: sans elle, les secrets et tokens deja chiffrés ne peuvent pas être déchiffrés.
 
 ### Postgres Password
 
@@ -82,7 +82,7 @@ Taille Azure de la VM. Pour une réunion simultanée légère, la taille par dé
 2. Créez ou sélectionnez un nouveau groupe de ressources.
 3. Choisissez France Central ou une autre région disponible.
 4. Entrez `0.1` comme tag de première installation.
-5. Générez `OPENMINUTES_SECRET` et le mot de passe PostgreSQL.
+5. Générez seulement le mot de passe PostgreSQL. Le secret OpenMinutes est généré automatiquement.
 6. Entrez un DNS label unique.
 7. Lancez le déploiement.
 8. Lancez le déploiement et attendez l'installation de Docker Compose.
