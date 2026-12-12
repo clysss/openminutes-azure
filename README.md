@@ -82,7 +82,7 @@ Une absence de résultat n’est pas une preuve absolue de disponibilité: Azure
 
 ### Open Minutes Secret
 
-Clé utilisée par OpenMinutes pour chiffrer les secrets enregistrés dans l’application. Cette valeur est obligatoire et doit avoir **au moins 32 caractères** dans ce template.
+Clé utilisée par OpenMinutes pour chiffrer les secrets enregistrés dans l’application. Cette valeur est obligatoire pour OpenMinutes. Le template Azure ne définit aucune longueur minimale.
 
 Générez une valeur forte et aléatoire, sans espaces ni retours à la ligne:
 
