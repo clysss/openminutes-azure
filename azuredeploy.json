@@ -231,7 +231,7 @@
         "typeHandlerVersion": "2.1",
         "autoUpgradeMinorVersion": true,
         "protectedSettings": {
-          "script": "[replace(replace(replace(variables('installScript'), '__OPENMINUTES_SECRET_BASE64__', base64(parameters('openMinutesSecret'))), '__POSTGRES_PASSWORD_BASE64__', base64(parameters('postgresPassword'))), '__OPENMINUTES_TAG__', parameters('openMinutesTag'))]"
+          "script": "[base64(replace(replace(replace(variables('installScript'), '__OPENMINUTES_SECRET_BASE64__', base64(parameters('openMinutesSecret'))), '__POSTGRES_PASSWORD_BASE64__', base64(parameters('postgresPassword'))), '__OPENMINUTES_TAG__', parameters('openMinutesTag')))]"
         }
       }
     }
