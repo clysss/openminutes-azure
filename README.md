@@ -2,7 +2,7 @@
 
 Ce dépôt déploie OpenMinutes avec Docker Compose sur une seule VM Azure Ubuntu.
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Fmain%2Fazuredeploy.json%3Fv%3Dcompose-vm-20261212-9)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Ffeature%2Fexternal-caddy%2Fazuredeploy.json)
 
 Le déploiement utilise le `compose.yaml` officiel d'OpenMinutes:
 
@@ -15,9 +15,8 @@ Le déploiement utilise le `compose.yaml` officiel d'OpenMinutes:
 ## Paramètres Azure
 
 - **Open Minutes Version**: `0.1` pour suivre les patches de cette branche, ou une version exacte comme `0.1.3`. Évitez `latest`.
-- **Dns Name Label**: nom DNS public unique. Lettres minuscules, chiffres ou tirets; commencez par une lettre.
-- **Vm Size**: `Standard_B2s` est recommandé pour démarrer; il fournit 2 vCPU et 4 Go de RAM. Augmentez la taille si plusieurs réunions sont simultanées.
-- **Admin Username**: nom administrateur de la VM, `azureuser` par défaut.
+- **Public Domain Name**: nom DNS complet que vous contrôlez. Caddy configure automatiquement HTTPS.
+- **Vm Size**: `Standard_B2s` est recommandé pour démarrer; il fournit 2 vCPU et 4 Go de RAM.
 - **Location**: région Azure du déploiement.
 
 `OPENMINUTES_SECRET` est généré automatiquement sur la VM avec:
@@ -32,116 +31,30 @@ Le mot de passe PostgreSQL reste à sa valeur par défaut du `compose.yaml` offi
 
 Après le déploiement, ouvrez **openMinutesUrl** dans **Outputs** du déploiement Azure.
 
-L’URL HTTP de cet exemple est:
+L'URL HTTPS utilise le **Public Domain Name** saisi:
 
 ```text
-http://gmeetrec.francecentral.cloudapp.azure.com:3000/
+https://<nom-de-domaine-complet>/
 ```
 
-La connexion est en **HTTP non chiffré**, pas en HTTPS. Ce déploiement n’installe aucun certificat TLS ni proxy inverse HTTPS. HTTPS est recommandé avant une utilisation avec des comptes Google/Microsoft, le téléphone ou depuis un réseau public.
+Caddy est installé sur la VM en dehors de Docker Compose. Il écoute sur les ports `80` et `443` et reverse-proxy vers `127.0.0.1:3000`.
 
-Pour une autre DNS label ou région, l’URL ressemble à:
+Les ports `80` et `443` sont ouverts automatiquement par le modèle Azure.
+
+Les callbacks OAuth sont:
 
 ```text
-http://<dns-name-label>.francecentral.cloudapp.azure.com:3000
+https://<nom-de-domaine-complet>/api/oauth/google/callback
+https://<nom-de-domaine-complet>/api/oauth/microsoft/callback
 ```
 
-Vous pouvez aussi retrouver le FQDN avec Azure CLI:
+## Post-déploiement
 
-```powershell
-az network public-ip show `
-  --resource-group <groupe-de-ressources> `
-  --name openminutes-ip `
-  --query "dnsSettings.fqdn" `
-  -o tsv
-```
-
-Ajoutez ensuite `:3000`.
-
-L'installation peut prendre plusieurs minutes pendant le téléchargement des images. Vérifiez l'état sur la VM:
-
-```powershell
-az vm run-command invoke `
-  --resource-group <groupe-de-ressources> `
-  --name openminutes-vm `
-  --command-id RunShellScript `
-  --scripts "cd /opt/openminutes && docker compose ps"
-```
-
-Lisez les logs du serveur web:
-
-```powershell
-az vm run-command invoke `
-  --resource-group <groupe-de-ressources> `
-  --name openminutes-vm `
-  --command-id RunShellScript `
-  --scripts "cd /opt/openminutes && docker compose logs web --tail 100"
-```
-
-## Transcription locale Whisper
-
-Le service Whisper est optionnel. Pour l'utiliser, démarrez-le avec le profil officiel sur la VM:
-
-```powershell
-az vm run-command invoke `
-  --resource-group gMeetRecord_grp `
-  --name openminutes-vm `
-  --command-id RunShellScript `
-  --scripts "cd /opt/openminutes && docker compose --profile local up -d && docker compose ps"
-```
-
-OpenMinutes utilise ensuite `http://whisper:8000`.
-
-## HTTPS with Caddy
-
-HTTPS is not enabled by the initial Docker Compose deployment. Configure it after deployment with the separate script:
-
-```powershell
-az vm run-command invoke `
-  --resource-group gMeetRecord_grp `
-  --name openminutes-vm `
-  --command-id RunShellScript `
-  --scripts "cd /tmp && curl -fsSLO https://raw.githubusercontent.com/clysss/openminutes-azure/main/scripts/configure-caddy-https.sh && sudo bash configure-caddy-https.sh --domain gmeetrec.francecentral.cloudapp.azure.com"
-```
-
-Replace `gmeetrec.francecentral.cloudapp.azure.com` with the complete public hostname you control.
-
-Before running the script:
-
-1. Create a DNS `A` record for the custom hostname, for example `gmeetrec.francecentral.cloudapp.azure.com`, pointing to the VM public IP. DNS never includes `:3000`; the port is only part of the HTTP URL.
-2. Open TCP ports `80` and `443` in Azure Network Security Group `openminutes-nsg`.
-3. Use a real DNS hostname, not the Azure HTTP-only default label.
-
-The script installs Caddy, creates `/etc/caddy/Caddyfile`, sets `OPENMINUTES_PUBLIC_URL=https://<domain>` in `.env`, adds `compose.override.yaml`, and restarts OpenMinutes. It binds the web container to `127.0.0.1:3000` and requires Caddy for external access.
-
-## Configure HTTPS from GitHub Actions
-
-Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname.
-
-At the end of the successful action, GitHub Actions prints all parameters needed to create the DNS record and configure OpenMinutes:
-
-- the HTTPS domain;
-- the public IP address to use in the DNS `A` record;
-- the Azure NSG ports `80` and `443`;
-- the Google OAuth callback URL;
-- the Microsoft OAuth callback URL;
-- the existing HTTP Azure URL.
-
-Before running the action:
-
-1. Create a DNS `A` record for the custom hostname, pointing the record to the VM public IP displayed at the end of the action.
-2. Confirm that the VM belongs to `AZURE_RESOURCE_GROUP`.
-3. Confirm that the VM has the NSG `openminutes-nsg`.
-
-The action:
-
-- opens TCP ports `80` and `443`;
-- downloads `scripts/configure-caddy-https.sh` on the VM;
-- installs Caddy and a Let's Encrypt certificate;
-- sets `OPENMINUTES_PUBLIC_URL=https://<domain>`;
-- binds OpenMinutes web to `127.0.0.1:3000`;
-- restarts Docker Compose;
-- prints the domain, DNS target IP, NSG ports, OAuth callbacks and HTTP URL for easy setup.
+1. Ouvrez Azure Portal.
+2. Dans le groupe de ressources, ouvrez la VM **openminutes-vm**, puis son IP publique pour relever l'adresse IPv4.
+3. Après le déploiement, créez un enregistrement DNS `A` pour le domaine complet saisi.
+4. Pointez ce DNS vers l'adresse IPv4 publique relevée.
+5. Attendez la propagation DNS puis ouvrez `https://<nom-de-domaine-complet>/`.
 
 ## Mise à jour
 
@@ -155,7 +68,7 @@ sudo docker compose run --rm --no-deps --user root -v "$PWD:/backup" --entrypoin
 
 Conservez `.env`; `OPENMINUTES_SECRET` permet de déchiffrer les secrets enregistrés.
 
-Puis utilisez les deux commandes officielles d'OpenMinutes:
+Puis utilisez les commandes officielles d'OpenMinutes:
 
 ```bash
 cd /opt/openminutes
@@ -163,7 +76,7 @@ sudo docker compose pull
 sudo docker compose up -d
 ```
 
-Le workflow GitHub Actions exécute ces opérations via Azure Run Command. Configurez les variables `AZURE_RESOURCE_GROUP` and `AZURE_VM_NAME`, ainsi que les secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` depuis le script Codespaces.
+Caddy reste actif hors de Docker Compose et n'est pas recréé par la mise à jour OpenMinutes.
 
 ## Configuration GitHub Actions depuis Codespaces
 
@@ -173,7 +86,7 @@ Depuis une instance GitHub Codespaces du dépôt:
 bash scripts/configure-github-action.sh
 ```
 
-Le script doit être lancé dans Codespaces. Il configure les variables et secrets nécessaires à la fédération Azure/GitHub Actions.
+Le script configure les variables et secrets nécessaires aux actions Azure.
 
 ## Sources
 
