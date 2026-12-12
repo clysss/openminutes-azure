@@ -2,13 +2,6 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
-    "dnsNameLabel": {
-      "type": "string",
-      "metadata": {
-        "description": "Unique Azure DNS label for the VM public IP"
-      },
-      "defaultValue": "openminutes-7399b17"
-    },
     "adminUsername": {
       "type": "string",
       "defaultValue": "azureuser",
@@ -33,6 +26,12 @@
       "metadata": {
         "description": "OpenMinutes Docker image version or release line, for example 0.1 or 0.1.3"
       }
+    },
+    "publicDomainName": {
+      "type": "string",
+      "metadata": {
+        "description": "Fully qualified public domain name, for example meetings.example.com"
+      }
     }
   },
   "variables": {
@@ -43,7 +42,8 @@
     "subnetName": "openminutes-subnet",
     "publicIpName": "openminutes-ip",
     "osDiskName": "openminutes-osdisk",
-    "installScript": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y ca-certificates curl\ncurl -fsSL https://get.docker.com | sh\nmkdir -p /opt/openminutes\ncd /opt/openminutes\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\necho \"OPENMINUTES_SECRET=$(openssl rand -hex 32)\" > .env\n\ncat >> .env <<EOF\nOPENMINUTES_TAG=__OPENMINUTES_VERSION__\nOPENMINUTES_PORT=3000\nTZ=UTC\nEOF\ncat > update.sh <<'UPDATE_EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/openminutes\nTAG=\"${1:-0.1}\"\nsed -i \"s/^OPENMINUTES_TAG=.*/OPENMINUTES_TAG=$TAG/\" .env\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nBACKUP_DATE=$(date +%F-%H%M%S)\ndocker compose exec -T db pg_dump -U openminutes -Fc openminutes > \"openminutes-$BACKUP_DATE.dump\" || true\ndocker compose --profile local pull\ndocker compose --profile local up -d\nUPDATE_EOF\nchmod 700 update.sh .env\nchmod 700 /opt/openminutes\nsystemctl enable docker\nsystemctl restart docker\ndocker compose --profile local pull\ndocker compose --profile local up -d\n"
+    "installScript": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y ca-certificates curl\ncurl -fsSL https://get.docker.com | sh\nmkdir -p /opt/openminutes\ncd /opt/openminutes\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nsed -i \"s|- '${OPENMINUTES_PORT:-3000}:3000'|- '127.0.0.1:${OPENMINUTES_PORT:-3000}:3000'|\" compose.yaml\necho \"OPENMINUTES_SECRET=$(openssl rand -hex 32)\" > .env\n\ncat >> .env <<EOF\nOPENMINUTES_TAG=__OPENMINUTES_VERSION__\nOPENMINUTES_PORT=3000\nOPENMINUTES_PUBLIC_URL=https://__PUBLIC_DOMAIN_NAME__\nTZ=UTC\nEOF\ncat > update.sh <<'UPDATE_EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/openminutes\nTAG=\"${1:-0.1}\"\nsed -i \"s/^OPENMINUTES_TAG=.*/OPENMINUTES_TAG=$TAG/\" .env\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nsed -i \"s|- '${OPENMINUTES_PORT:-3000}:3000'|- '127.0.0.1:${OPENMINUTES_PORT:-3000}:3000'|\" compose.yaml\nBACKUP_DATE=$(date +%F-%H%M%S)\ndocker compose exec -T db pg_dump -U openminutes -Fc openminutes > \"openminutes-$BACKUP_DATE.dump\" || true\ndocker compose --profile local pull\ndocker compose --profile local up -d\nUPDATE_EOF\nchmod 700 update.sh .env\nchmod 700 /opt/openminutes\napt-get install -y debian-keyring debian-archive-keyring caddy 2>/dev/null || true\nsystemctl enable docker\nsystemctl restart docker\ndocker compose --profile local pull\ndocker compose --profile local up -d\n",
+    "dnsNameLabel": "[concat('om', substring(replace(toLower(parameters('publicDomainName')), '.', ''), 0, 6))]"
   },
   "resources": [
     {
@@ -54,14 +54,27 @@
       "properties": {
         "securityRules": [
           {
-            "name": "AllowOpenMinutes",
+            "name": "AllowHTTP",
             "properties": {
-              "priority": 1010,
+              "priority": 1100,
               "direction": "Inbound",
               "access": "Allow",
               "protocol": "Tcp",
               "sourcePortRange": "*",
-              "destinationPortRange": "3000",
+              "destinationPortRange": "80",
+              "sourceAddressPrefix": "Internet",
+              "destinationAddressPrefix": "*"
+            }
+          },
+          {
+            "name": "AllowHTTPS",
+            "properties": {
+              "priority": 1110,
+              "direction": "Inbound",
+              "access": "Allow",
+              "protocol": "Tcp",
+              "sourcePortRange": "*",
+              "destinationPortRange": "443",
               "sourceAddressPrefix": "Internet",
               "destinationAddressPrefix": "*"
             }
@@ -101,7 +114,7 @@
       "properties": {
         "publicIPAllocationMethod": "Static",
         "dnsSettings": {
-          "domainNameLabel": "[parameters('dnsNameLabel')]"
+          "domainNameLabel": "[variables('dnsNameLabel')]"
         }
       }
     },
@@ -201,7 +214,7 @@
         "typeHandlerVersion": "2.1",
         "autoUpgradeMinorVersion": true,
         "protectedSettings": {
-          "script": "[base64(replace(variables('installScript'), '__OPENMINUTES_VERSION__', parameters('openMinutesVersion')))]"
+          "script": "[base64(replace(replace(variables('installScript'), '__OPENMINUTES_VERSION__', parameters('openMinutesVersion')), '__PUBLIC_DOMAIN_NAME__', parameters('publicDomainName')))]"
         }
       }
     }
@@ -209,7 +222,7 @@
   "outputs": {
     "openMinutesUrl": {
       "type": "string",
-      "value": "[concat('http://', reference(resourceId('Microsoft.Network/publicIPAddresses', variables('publicIpName')), '2023-11-01').dnsSettings.fqdn, ':3000')]"
+      "value": "[concat('https://', parameters('publicDomainName'))]"
     }
   }
 }
