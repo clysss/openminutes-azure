@@ -60,21 +60,25 @@ Après le déploiement, l’URL est affichée dans `openMinutesUrl`. Elle aura a
 
 `http://openminutes-clysss.<region>.azurecontainer.io:3000`
 
-Pour vérifier la disponibilité du label sans créer de ressources, utilisez Azure CLI:
+Pour vérifier la disponibilité du label avant le déploiement, utilisez Azure CLI dans la région choisie:
 
 ```bash
-az container show \
+az container create \
+  --dry-run \
   --resource-group <nom-du-groupe> \
-  --name openminutes
+  --name verification-dns-openminutes \
+  --image mcr.microsoft.com/azuredocs/aci-helloworld \
+  --location francecentral \
+  --dns-name-label openminutes-clysss
 ```
 
-Cette commande vérifie un conteneur existant, pas la disponibilité globale préalable. Pour tester explicitement un FQDN, cherchez son résolution DNS avec:
+Vous pouvez aussi lancer un test de résolution DNS:
 
 ```bash
 nslookup openminutes-clysss.francecentral.azurecontainer.io
 ```
 
-Si l’adresse ne renvoie pas d’enregistrement, elle n’est pas nécessairement libre: Azure impose aussi l’unicité au moment du déploiement. N’utilisez donc jamais un nom générique ou déjà utilisé. Vous pouvez ajouter votre nom ou un identifiant aléatoire court au label.
+Une absence de résultat n’est pas une preuve absolue de disponibilité: Azure vérifie l’unicité lors du déploiement réel. Si le nom est refusé, ajoutez un identifiant aléatoire, par exemple `openminutes-clysss-42`.
 
 ### Open Minutes Secret
 
@@ -94,13 +98,13 @@ Ne partagez pas cette clé ni ne la placez dans le README.
 
 Mot de passe administrateur PostgreSQL utilisé dans les conteneurs. Ce template exige **au moins 16 caractères**.
 
-Générez-le sans caractères spéciaux pouvant compliquer une URL PostgreSQL:
+Générez-le avec des caractères hexadécimaux sans ambiguïté dans une URL PostgreSQL:
 
 ```bash
-openssl rand -base64 24 | tr -d '\n' '/+' | tr '//' 'AB'
+openssl rand -hex 24
 ```
 
-Cette méthode peut produire uniquement des caractères faciles à utiliser dans `DATABASE_URL`. Conservez aussi cette valeur et ne la changez pas lors des mises à jour, sinon le nouveau web et le nouveau worker ne pourront pas se reconnecter à PostgreSQL.
+Conservez aussi cette valeur et ne la changez pas lors des mises à jour, sinon le nouveau web et le nouveau worker ne pourront pas se reconnecter à PostgreSQL.
 
 ### Location
 
@@ -153,7 +157,7 @@ Le workflow peut aussi être lancé manuellement depuis **Actions** avec un tag 
 
 ## Sauvegardes
 
-Avant une mise à niveau majeure, sauvegardez PostgreSQL et conservez une copie des volumes Azure Files. Les données PostgreSQL et OpenMinutes ne sont pas supprimées lors du remplacement du groupe de conteneurs.
+Avant une mise à niveau majeure, sauvegardez PostgreSQL et conservez une copie des volumes Azure Files. Les données PostgreSQL et OpenMinutes ne sont pas supprimés lors du remplacement du groupe de conteneurs.
 
 ## Source officielle
 
