@@ -68,3 +68,20 @@ jobs:
             --name "${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}" \
             --command-id RunShellScript \
             --scripts "cd /tmp && curl -fsSLO https://raw.githubusercontent.com/clysss/openminutes-azure/main/scripts/configure-caddy-https.sh && sudo bash configure-caddy-https.sh --domain '${{ steps.domain.outputs.domain }}'"
+
+      - name: Show HTTPS and DNS instructions
+        shell: bash
+        run: |
+          DOMAIN='${{ steps.domain.outputs.domain }}'
+          PUBLIC_IP=$(az network public-ip show \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name openminutes-ip \
+            --query ipAddress -o tsv)
+          echo ""
+          echo "OpenMinutes HTTPS configuration"
+          echo "Domain: https://$DOMAIN"
+          echo "DNS A record: $DOMAIN -> $PUBLIC_IP"
+          echo "Azure NSG ports: 80 and 443"
+          echo "OAuth Google callback: https://$DOMAIN/api/oauth/google/callback"
+          echo "OAuth Microsoft callback: https://$DOMAIN/api/oauth/microsoft/callback"
+          echo "HTTP Azure URL: http://gmeetrec.francecentral.cloudapp.azure.com:3000/"
