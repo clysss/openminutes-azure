@@ -114,66 +114,24 @@ Before running the script:
 
 The script installs Caddy, creates `/etc/caddy/Caddyfile`, sets `OPENMINUTES_PUBLIC_URL=https://<domain>` in `.env`, adds `compose.override.yaml`, and restarts OpenMinutes. It binds the web container to `127.0.0.1:3000` and requires Caddy for external access.
 
-Google and Microsoft OAuth callback URIs use the exact HTTPS hostname:
-
-```text
-http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/google/callback
-http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/microsoft/callback
-```
-
 ## Configure HTTPS from GitHub Actions
 
-Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname, for example `gmeetrec.francecentral.cloudapp.azure.com`.
+Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname.
 
-### Register Azure variables and secrets once
+At the end of the successful action, GitHub Actions prints all parameters needed to create the DNS record and configure OpenMinutes:
 
-Create a GitHub Codespace once, open a terminal, authenticate GitHub CLI, and run:
-
-```bash
-bash scripts/configure-github-action.sh
-```
-
-Azure CLI is installed automatically in Codespaces if it is missing. The script then opens Azure device login when needed.
-
-The script:
-
-- logs in to Azure with `az login --use-device-code` if necessary;
-- retrieves the active Azure Subscription ID and Tenant ID;
-- displays the accessible resource groups and asks you to select one by number;
-- asks for `AZURE_VM_NAME`, for example `openminutes-vm`;
-- asks for the Azure Client ID of the application configured for OIDC.
-
-It stores these values through GitHub CLI:
-
-- variables: `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`;
-- secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
-
-A Codespace is only needed once to register these values. It is not needed to run the HTTPS or update actions afterward.
-
-Prerequisites:
-
-- a Microsoft Entra application configured with an OIDC federated credential for this GitHub repository and the `main` branch;
-- the application granted at least `Contributor` on the Azure resource group;
-- write permission for repository Actions variables and secrets;
-- GitHub CLI authenticated with `gh auth login`.
-
-Preview the configuration without storing it:
-
-```bash
-bash scripts/configure-github-action.sh --dry-run
-```
-
-You can also create the same variables and secrets manually under **Repository Settings > Secrets and variables > Actions**.
-
-### Run Caddy HTTPS
+- the HTTPS domain;
+- the public IP address to use in the DNS `A` record;
+- the Azure NSG ports `80` and `443`;
+- the Google OAuth callback URL;
+- the Microsoft OAuth callback URL;
+- the existing HTTP Azure URL.
 
 Before running the action:
 
-1. Create a DNS `A` record for the custom hostname, for example `gmeetrec.francecentral.cloudapp.azure.com`, pointing to the VM public IP. DNS never includes `:3000`; the port is only part of the HTTP URL.
+1. Create a DNS `A` record for the custom hostname, pointing the record to the VM public IP displayed at the end of the action.
 2. Confirm that the VM belongs to `AZURE_RESOURCE_GROUP`.
 3. Confirm that the VM has the NSG `openminutes-nsg`.
-
-In GitHub, open **Actions > Configure Caddy HTTPS > Run workflow**, enter the full hostname, and start the run.
 
 The action:
 
@@ -182,14 +140,8 @@ The action:
 - installs Caddy and a Let's Encrypt certificate;
 - sets `OPENMINUTES_PUBLIC_URL=https://<domain>`;
 - binds OpenMinutes web to `127.0.0.1:3000`;
-- restarts Docker Compose.
-
-Google and Microsoft OAuth callback URIs use:
-
-```text
-http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/google/callback
-http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/microsoft/callback
-```
+- restarts Docker Compose;
+- prints the domain, DNS target IP, NSG ports, OAuth callbacks and HTTP URL for easy setup.
 
 ## Mise à jour
 
@@ -211,7 +163,7 @@ sudo docker compose pull
 sudo docker compose up -d
 ```
 
-Le workflow GitHub Actions exécute ces opérations via Azure Run Command. Configurez les variables `AZURE_RESOURCE_GROUP` et `AZURE_VM_NAME`, ainsi que les secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` et `AZURE_SUBSCRIPTION_ID` depuis le script Codespaces.
+Le workflow GitHub Actions exécute ces opérations via Azure Run Command. Configurez les variables `AZURE_RESOURCE_GROUP` and `AZURE_VM_NAME`, ainsi que les secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` depuis le script Codespaces.
 
 ## Configuration GitHub Actions depuis Codespaces
 
