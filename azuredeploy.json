@@ -36,9 +36,9 @@
     },
     "vmSize": {
       "type": "string",
-      "defaultValue": "Standard_D4s_v3",
+      "defaultValue": "Standard_B2s",
       "metadata": {
-        "description": "VM size; OpenMinutes sizing recommends 1 vCPU and 1.5 GB RAM per concurrent meeting plus about 1 GB base"
+        "description": "VM size; OpenMinutes sizing recommends at least 1 vCPU and 1.5 GB RAM per concurrent meeting plus about 1 GB base; Standard_B2s is the recommended starting size"
       }
     },
     "location": {
