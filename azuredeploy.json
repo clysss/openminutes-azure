@@ -9,13 +9,6 @@
         "description": "OpenMinutes release line, for example 0.1 or 0.1.3"
       }
     },
-    "openMinutesSecret": {
-      "type": "securestring",
-      "metadata": {
-        "description": "OPENMINUTES_SECRET used by OpenMinutes; at least 16 characters"
-      },
-      "minLength": 16
-    },
     "postgresPassword": {
       "type": "securestring",
       "metadata": {
@@ -56,7 +49,7 @@
     "subnetName": "openminutes-subnet",
     "publicIpName": "openminutes-ip",
     "osDiskName": "openminutes-osdisk",
-    "installScript": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y ca-certificates curl\ncurl -fsSL https://get.docker.com | sh\nmkdir -p /opt/openminutes\ncd /opt/openminutes\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nOPENMINUTES_SECRET=$(printf '%s' '__OPENMINUTES_SECRET_BASE64__' | base64 -d)\nPOSTGRES_PASSWORD=$(printf '%s' '__POSTGRES_PASSWORD_BASE64__' | base64 -d)\ncat > .env <<EOF\nOPENMINUTES_SECRET=$OPENMINUTES_SECRET\nPOSTGRES_PASSWORD=$POSTGRES_PASSWORD\nOPENMINUTES_TAG=__OPENMINUTES_TAG__\nOPENMINUTES_PORT=3000\nTZ=UTC\nEOF\ncat > update.sh <<'UPDATE_EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/openminutes\nTAG=\"${1:-0.1}\"\nsed -i \"s/^OPENMINUTES_TAG=.*/OPENMINUTES_TAG=$TAG/\" .env\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nBACKUP_DATE=$(date +%F-%H%M%S)\ndocker compose exec -T db pg_dump -U openminutes -Fc openminutes > \"openminutes-$BACKUP_DATE.dump\" || true\ndocker compose pull\ndocker compose up -d\nUPDATE_EOF\nchmod 700 update.sh .env\nchmod 700 /opt/openminutes\nsystemctl enable docker\nsystemctl restart docker\ndocker compose pull\ndocker compose up -d\n"
+    "installScript": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y ca-certificates curl\ncurl -fsSL https://get.docker.com | sh\nmkdir -p /opt/openminutes\ncd /opt/openminutes\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\necho \"OPENMINUTES_SECRET=$(openssl rand -hex 32)\" > .env\n\nPOSTGRES_PASSWORD=$(printf '%s' '__POSTGRES_PASSWORD_BASE64__' | base64 -d)\ncat >> .env <<EOF\nPOSTGRES_PASSWORD=$POSTGRES_PASSWORD\nOPENMINUTES_TAG=__OPENMINUTES_TAG__\nOPENMINUTES_PORT=3000\nTZ=UTC\nEOF\ncat > update.sh <<'UPDATE_EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/openminutes\nTAG=\"${1:-0.1}\"\nsed -i \"s/^OPENMINUTES_TAG=.*/OPENMINUTES_TAG=$TAG/\" .env\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nBACKUP_DATE=$(date +%F-%H%M%S)\ndocker compose exec -T db pg_dump -U openminutes -Fc openminutes > \"openminutes-$BACKUP_DATE.dump\" || true\ndocker compose pull\ndocker compose up -d\nUPDATE_EOF\nchmod 700 update.sh .env\nchmod 700 /opt/openminutes\nsystemctl enable docker\nsystemctl restart docker\ndocker compose pull\ndocker compose up -d\n"
   },
   "resources": [
     {
@@ -214,7 +207,7 @@
         "typeHandlerVersion": "2.1",
         "autoUpgradeMinorVersion": true,
         "protectedSettings": {
-          "script": "[base64(replace(replace(replace(variables('installScript'), '__OPENMINUTES_SECRET_BASE64__', base64(parameters('openMinutesSecret'))), '__POSTGRES_PASSWORD_BASE64__', base64(parameters('postgresPassword'))), '__OPENMINUTES_TAG__', parameters('openMinutesTag')))]"
+          "script": "[base64(replace(replace(variables('installScript'), '__POSTGRES_PASSWORD_BASE64__', base64(parameters('postgresPassword'))), '__OPENMINUTES_TAG__', parameters('openMinutesTag')))]"
         }
       }
     }
