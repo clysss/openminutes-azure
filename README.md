@@ -1,57 +1,62 @@
 # OpenMinutes sur Azure
 
-Ce depot deploye OpenMinutes avec Docker Compose sur une VM Azure Ubuntu.
+Ce dépôt déploie OpenMinutes avec Docker Compose sur une seule VM Azure Ubuntu.
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Ffeature%2Fcaddy-minimal%2Fazuredeploy.json)
 
-## Parametres
+## Paramètres
 
-- **Public Domain Name**: domaine complet que vous controllez, par exemple `meetings.example.com`.
-- **Open Minutes Version**: `0.1` pour suivre les patches de la branche 0.1, ou une version exacte comme `0.1.3`.
-- **Vm Size**: `Standard_B2s` par defaut.
-- **Location**: region Azure.
+- **Public Domain Name** : nom DNS complet que vous contrôlez, par exemple `meetings.example.com`.
+- **Open Minutes Version** : `0.1` pour suivre les patches de cette branche, ou une version exacte comme `0.1.3`. Évitez `latest`.
+- **Vm Size** : `Standard_B2s` par défaut, soit 2 vCPU et 4 Go de RAM.
+- **Location** : région Azure.
 
-Le champ DNS Azure separe n'est pas demande. Le modele derive un petit DNS Azure uniquement pour la reference publique de la VM.
+Les ports `80` et `443` sont ouverts automatiquement par le modèle Azure.
 
-## HTTPS
+## Post-déploiement
 
-Le template installe Docker Compose, Caddy et les conteneurs OpenMinutes officiels. Caddy publie OpenMinutes sur les ports `80` et `443`.
+1. Ouvrez Azure Portal.
+2. Dans le groupe de ressources créé, ouvrez la VM **openminutes-vm**, puis **IP publique** pour relever son adresse IPv4.
+3. Créez après le déploiement un enregistrement DNS `A` pour le domaine complet saisi dans **Public Domain Name**.
+4. Pointez cet enregistrement `A` vers l’adresse IPv4 publique obtenue à l’étape précédente.
+5. Attendez la propagation DNS puis ouvrez:
 
-Avant le deploiement:
+```text
+https://<nomdedomainecomplet>/
+```
 
-1. Creez un enregistrement DNS `A` pour le domaine complet.
-2. Pointez ce domaine vers l'adresse IP publique affichee apres le deploiement.
-3. Ouvrez les ports TCP `80` et `443` dans le NSG Azure.
+Exemple:
 
-Callback Google:
+```text
+https://meetings.example.com/
+```
+
+Caddy configure automatiquement le certificat HTTPS et redirige les requêtes vers OpenMinutes sur `127.0.0.1:3000`. Le port `3000` ne doit pas être ajouté à l’URL publique.
+
+Les callbacks OAuth sont construits avec ce même domaine:
 
 ```text
 https://meetings.example.com/api/oauth/google/callback
-```
-
-Callback Microsoft:
-
-```text
 https://meetings.example.com/api/oauth/microsoft/callback
 ```
 
-Le port `3000` reste interne a Docker Compose.
+## Mise à jour
 
-## Mise a jour
-
-```bash
-cd /opt/openminutes
-docker compose --profile local pull
-docker compose --profile local up -d
-```
-
-Sauvegarde PostgreSQL:
+Sauvegardez PostgreSQL avant une mise à niveau majeure:
 
 ```bash
 docker compose exec -T db pg_dump -U openminutes -Fc openminutes > openminutes-$(date +%F).dump
 ```
 
-Sources:
+Puis utilisez les commandes officielles d’OpenMinutes:
+
+```bash
+docker compose --profile local pull
+docker compose --profile local up -d
+```
+
+## Sources
 
 - OpenMinutes: https://github.com/dennisklappe/openminutes
-- Documentation HTTPS: https://github.com/dennisklappe/openminutes/blob/main/docs/reverse-proxy.md
+- Installation: https://openminut.es/docs/getting-started
+- HTTPS: https://github.com/dennisklappe/openminutes/blob/main/docs/reverse-proxy.md
