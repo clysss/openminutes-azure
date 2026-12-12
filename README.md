@@ -108,7 +108,7 @@ Replace `gmeetrec.francecentral.cloudapp.azure.com` with the complete public hos
 
 Before running the script:
 
-1. Create a DNS `A` record for the hostname pointing to the VM public IP.
+1. Create a DNS `A` record for the custom hostname, for example `gmeetrec.francecentral.cloudapp.azure.com`, pointing to the VM public IP. DNS never includes `:3000`; the port is only part of the HTTP URL.
 2. Open TCP ports `80` and `443` in Azure Network Security Group `openminutes-nsg`.
 3. Use a real DNS hostname, not the Azure HTTP-only default label.
 
@@ -169,7 +169,7 @@ You can also create the same variables and secrets manually under **Repository S
 
 Before running the action:
 
-1. Create a DNS `A` record for the hostname pointing to the VM public IP.
+1. Create a DNS `A` record for the custom hostname, for example `gmeetrec.francecentral.cloudapp.azure.com`, pointing to the VM public IP. DNS never includes `:3000`; the port is only part of the HTTP URL.
 2. Confirm that the VM belongs to `AZURE_RESOURCE_GROUP`.
 3. Confirm that the VM has the NSG `openminutes-nsg`.
 
