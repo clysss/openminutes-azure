@@ -42,6 +42,17 @@ done
 command -v gh >/dev/null || fail "GitHub CLI (gh) is required."
 gh auth status >/dev/null 2>&1 || fail "Authenticate with gh auth login."
 
+if command -v az >/dev/null 2>&1; then
+  if ! az account show >/dev/null 2>&1; then
+    echo "Authentication Azure requested. Complete device login in the browser."
+    az login --use-device-code
+  fi
+  subscription_id=$(az account show --query id -o tsv)
+  tenant_id=$(az account show --query tenantId -o tsv)
+else
+  fail "Azure CLI (az) is required. Install it in Codespaces before running this script."
+fi
+
 if [[ -z "$repo" ]]; then
   repo=$(gh repo view --json nameWithOwner --jq '.nameWithOwner') || fail "Cannot determine repository; use -R OWNER/REPOSITORY."
 fi
