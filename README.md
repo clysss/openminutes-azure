@@ -52,14 +52,6 @@ echo "OPENMINUTES_SECRET=$(openssl rand -hex 32)" > .env
 
 La valeur est creee une seule fois lors du premier demarrage dans `/opt/openminutes/.env`. Elle n'est pas demandee dans le portail Azure et n'est pas envoyee dans GitHub. Conservez `.env` avec les sauvegardes: sans elle, les secrets et tokens deja chiffrés ne peuvent pas être déchiffrés.
 
-### Postgres Password
-
-Mot de passe utilisé par le service `db` dans Docker Compose. Il n'est pas utilisé hors du réseau Docker interne. Vous pouvez utiliser une valeur simple ou générée. Une valeur hexadécimale peut être générée avec:
-
-```bash
-openssl rand -hex 24
-```
-
 ### DNS Name Label
 
 Le champ est prérempli avec `openminutes-<SHA-court>` afin de distinguer facilement les déploiements des différentes révisions du template. La valeur correspond au SHA court du commit utilisé avant la publication du template.
@@ -82,7 +74,7 @@ Taille Azure de la VM. Pour une réunion simultanée légère, la taille par dé
 2. Créez ou sélectionnez un nouveau groupe de ressources.
 3. Choisissez France Central ou une autre région disponible.
 4. Entrez `0.1` comme tag de première installation.
-5. Générez seulement le mot de passe PostgreSQL. Le secret OpenMinutes est généré automatiquement.
+5. Le secret OpenMinutes est généré automatiquement; aucun secret PostgreSQL n’est demandé.
 6. Entrez un DNS label unique.
 7. Lancez le déploiement.
 8. Lancez le déploiement et attendez l'installation de Docker Compose.
@@ -181,7 +173,7 @@ Il configure uniquement:
 - variables: `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`;
 - secrets: `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`.
 
-Il ne stocke ni `OPENMINUTES_SECRET` ni le mot de passe PostgreSQL dans GitHub. Ces valeurs restent dans `/opt/openminutes/.env` sur la VM.
+Il ne stocke ni `OPENMINUTES_SECRET` ni les valeurs PostgreSQL dans GitHub. Ces valeurs restent dans `/opt/openminutes/.env` sur la VM.
 
 ## Sauvegardes et retour arrière
 
