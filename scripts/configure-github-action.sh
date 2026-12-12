@@ -138,9 +138,19 @@ if [[ "$dry_run" == true ]]; then
   exit 0
 fi
 
+echo "Checking GitHub Actions variable permissions..."
+if ! gh api --method PUT "repos/$repo/actions/variables/AZURE_RESOURCE_GROUP" -f name=AZURE_RESOURCE_GROUP -f value="$resource_group" >/dev/null 2>&1; then
+  echo "GitHub rejected repository Actions variable writes." >&2
+  echo "Use a user token with repository administration scope: gh auth refresh -h github.com -s repo,workflow" >&2
+  echo "Or configure them manually under Repository Settings > Secrets and variables > Actions." >&2
+  echo "Variable AZURE_RESOURCE_GROUP=$resource_group" >&2
+  echo "Variable AZURE_VM_NAME=$vm_name" >&2
+  exit 1
+fi
+
 gh variable set AZURE_RESOURCE_GROUP --repo "$repo" --body "$resource_group"
 gh variable set AZURE_VM_NAME --repo "$repo" --body "$vm_name"
-printf '%s' "$subscription_id" | gh secret set AZURE_SUBSCRIPTION_ID --repo "$repo"
-printf '%s' "$tenant_id" | gh secret set AZURE_TENANT_ID --repo "$repo"
-printf '%s' "$client_id" | gh secret set AZURE_CLIENT_ID --repo "$repo"
+printf '%s' "$subscription_id" | gh secret set AZURE_SUBSCRIPTION_ID --repo "$repo" || fail "GitHub rejected secret writes. Run gh auth refresh -h github.com -s repo,workflow or configure secrets manually."
+printf '%s' "$tenant_id" | gh secret set AZURE_TENANT_ID --repo "$repo" || fail "GitHub rejected secret writes. Run gh auth refresh -h github.com -s repo,workflow or configure secrets manually."
+printf '%s' "$client_id" | gh secret set AZURE_CLIENT_ID --repo "$repo" || fail "GitHub rejected secret writes. Run gh auth refresh -h github.com -s repo,workflow or configure secrets manually."
 echo "GitHub Actions is configured for repository $repo."
