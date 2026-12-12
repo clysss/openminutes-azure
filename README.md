@@ -2,7 +2,7 @@
 
 Ce dépôt déploie OpenMinutes sur **une seule VM Azure Ubuntu** en utilisant exactement le `compose.yaml` officiel du projet avec Docker Compose.
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Fmain%2Fazuredeploy.json%3Fv%3Dcompose-vm-20261212-7)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Fmain%2Fazuredeploy.json%3Fv%3Dcompose-vm-20261212-8)
 
 ## Contenu du déploiement
 
@@ -173,7 +173,7 @@ Il configure uniquement:
 - variables: `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`;
 - secrets: `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`.
 
-Il ne stocke ni `OPENMINUTES_SECRET` ni les valeurs PostgreSQL dans GitHub. Ces valeurs restent dans `/opt/openminutes/.env` sur la VM.
+Il ne stocke ni `OPENMINUTES_SECRET` ni les valeurs PostgreSQL dans GitHub. `OPENMINUTES_SECRET` reste dans `/opt/openminutes/.env` sur la VM.
 
 ## Sauvegardes et retour arrière
 
