@@ -27,7 +27,7 @@ OpenMinutes documente environ:
 - une estimation audio Opus de 15 à 30 Mo par heure;
 - aucune accélération GPU requise pour le modèle local.
 
-La taille par défaut du template est `Standard_D4s_v3`: 4 vCPU et 16 Go de RAM. Ajustez-la selon vos réunions simultanées et vos autres charges.
+La taille par défaut du template est `Standard_B2s`: 2 vCPU et 4 Go de RAM. Ajustez-la selon vos réunions simultanées et vos autres charges.
 
 ## Paramètres du bouton Azure
 
@@ -72,7 +72,7 @@ http://<dns-name-label>.<region>.cloudapp.azure.com:3000
 
 ### VM Size
 
-Taille Azure de la VM. Pour une réunion simultanée, la taille par défaut est largement suffisante selon les valeurs indicatives d'OpenMinutes. Utilisez une taille plus petite uniquement si le quota Azure ou le budget l'exige.
+Taille Azure de la VM. Pour une réunion simultanée légère, la taille par défaut est suffisante selon les valeurs indicatives d'OpenMinutes. Utilisez une taille plus petite uniquement si le quota Azure ou le budget l'exige.
 
 ## Déploiement initial
 
