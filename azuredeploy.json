@@ -183,7 +183,7 @@
             "ssh": {
               "publicKeys": [
                 {
-                  "path": "[concat(\"/home/\", parameters(\"adminUsername\"), \"/.ssh/authorized_keys\")]",
+                  "path": "[concat('/home/', parameters('adminUsername'), '/.ssh/authorized_keys')]",
                   "keyData": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILHSR4dRJyWzLyVdggXOKr+blv2cUOChcCDZefHPumZh root@adc-sandbox"
                 }
               ]
