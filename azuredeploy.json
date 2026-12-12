@@ -12,8 +12,9 @@
     "openMinutesSecret": {
       "type": "securestring",
       "metadata": {
-        "description": "OPENMINUTES_SECRET from OpenMinutes"
-      }
+        "description": "OPENMINUTES_SECRET used by OpenMinutes; at least 16 characters"
+      },
+      "minLength": 16
     },
     "postgresPassword": {
       "type": "securestring",
