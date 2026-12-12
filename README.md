@@ -14,7 +14,7 @@ Le template Azure crée:
 - les conteneurs définis officiellement par OpenMinutes: `db`, `web`, `worker`, `bot` et, seulement si demandé, `whisper`;
 - des disques Docker locaux persistants sur la VM;
 - une adresse IP publique avec le DNS label choisi;
-- les ports TCP 22 et 3000.
+- le port TCP 3000.
 
 Il ne déploie pas un conteneur PostgreSQL supplémentaire ni d'infrastructure PostgreSQL séparée. PostgreSQL reste le service `db` du `compose.yaml` officiel.
 
@@ -70,16 +70,6 @@ Après déploiement:
 http://<dns-name-label>.<region>.cloudapp.azure.com:3000
 ```
 
-### Admin Public Key
-
-Clé publique SSH du poste autorisé à administrer la VM. Vous pouvez générer une paire avec:
-
-```bash
-ssh-keygen -t rsa -b 4096 -f openminutes-azure
-```
-
-Collez le contenu de `openminutes-azure.pub` dans **Admin Public Key**. Conservez la clé privée `openminutes-azure`.
-
 ### VM Size
 
 Taille Azure de la VM. Pour une réunion simultanée, la taille par défaut est largement suffisante selon les valeurs indicatives d'OpenMinutes. Utilisez une taille plus petite uniquement si le quota Azure ou le budget l'exige.
@@ -92,15 +82,23 @@ Taille Azure de la VM. Pour une réunion simultanée, la taille par défaut est 
 4. Entrez `0.1` comme tag de première installation.
 5. Générez `OPENMINUTES_SECRET` et le mot de passe PostgreSQL.
 6. Entrez un DNS label unique.
-7. Entrez votre clé SSH publique.
+7. Lancez le déploiement.
 8. Lancez le déploiement et attendez l'installation de Docker Compose.
 
-À la fin, ouvrez `openMinutesUrl` affichée dans les sorties du déploiement. Consultez les logs VM si nécessaire:
+À la fin, ouvrez `openMinutesUrl` affichée dans les sorties du déploiement. Pour consulter l'état ou les logs sans ouvrir une connexion SSH, utilisez Azure Run Command depuis Azure CLI:
 
 ```bash
-ssh azureuser@<hostname>
-sudo docker compose -f /opt/openminutes/compose.yaml ps
-sudo docker compose -f /opt/openminutes/compose.yaml logs web --tail 50
+az vm run-command invoke \
+  --resource-group <groupe-de-ressources> \
+  --name openminutes-vm \
+  --command-id RunShellScript \
+  --scripts "cd /opt/openminutes && docker compose ps"
+
+az vm run-command invoke \
+  --resource-group <groupe-de-ressources> \
+  --name openminutes-vm \
+  --command-id RunShellScript \
+  --scripts "cd /opt/openminutes && docker compose logs web --tail 50"
 ```
 
 Pour activer le transcripteur local Whisper, connectez-vous à la VM puis lancez:
