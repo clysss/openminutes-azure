@@ -35,7 +35,7 @@ Après le déploiement, ouvrez **openMinutesUrl** dans **Outputs** du déploieme
 L’URL HTTP de cet exemple est:
 
 ```text
-http://meetings.example.com:3000/
+http://gmeetrec.francecentral.cloudapp.azure.com:3000/
 ```
 
 La connexion est en **HTTP non chiffré**, pas en HTTPS. Ce déploiement n’installe aucun certificat TLS ni proxy inverse HTTPS. HTTPS est recommandé avant une utilisation avec des comptes Google/Microsoft, le téléphone ou depuis un réseau public.
@@ -101,10 +101,10 @@ az vm run-command invoke `
   --resource-group gMeetRecord_grp `
   --name openminutes-vm `
   --command-id RunShellScript `
-  --scripts "cd /tmp && curl -fsSLO https://raw.githubusercontent.com/clysss/openminutes-azure/main/scripts/configure-caddy-https.sh && sudo bash configure-caddy-https.sh --domain meetings.example.com"
+  --scripts "cd /tmp && curl -fsSLO https://raw.githubusercontent.com/clysss/openminutes-azure/main/scripts/configure-caddy-https.sh && sudo bash configure-caddy-https.sh --domain gmeetrec.francecentral.cloudapp.azure.com"
 ```
 
-Replace `meetings.example.com` with the complete public hostname you control.
+Replace `gmeetrec.francecentral.cloudapp.azure.com` with the complete public hostname you control.
 
 Before running the script:
 
@@ -117,13 +117,13 @@ The script installs Caddy, creates `/etc/caddy/Caddyfile`, sets `OPENMINUTES_PUB
 Google and Microsoft OAuth callback URIs use the exact HTTPS hostname:
 
 ```text
-https://meetings.example.com/api/oauth/google/callback
-https://meetings.example.com/api/oauth/microsoft/callback
+http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/google/callback
+http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/microsoft/callback
 ```
 
 ## Configure HTTPS from GitHub Actions
 
-Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname, for example `meetings.example.com`.
+Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname, for example `gmeetrec.francecentral.cloudapp.azure.com`.
 
 ### Register Azure variables and secrets once
 
@@ -187,8 +187,8 @@ The action:
 Google and Microsoft OAuth callback URIs use:
 
 ```text
-https://meetings.example.com/api/oauth/google/callback
-https://meetings.example.com/api/oauth/microsoft/callback
+http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/google/callback
+http://gmeetrec.francecentral.cloudapp.azure.com:3000/api/oauth/microsoft/callback
 ```
 
 ## Mise à jour
