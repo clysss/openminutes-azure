@@ -163,11 +163,8 @@ if [[ "$dry_run" != true ]]; then
 }
 JSON
 )
-    if az ad app federated-credential create --id "$object_id" --parameters "$credential_json" >/dev/null; then
-      echo "Configured OIDC federated credential: $oidc_subject"
-    else
-      az ad app federated-credential list --id "$object_id" --query "[?subject=='$oidc_subject'].{name:name,subject:subject,issuer:issuer}" -o table
-    fi
+    az ad app federated-credential create --id "$object_id" --parameters "$credential_json" >/dev/null 2>&1 || true
+    az ad app federated-credential list --id "$object_id" --query "[?subject=='$oidc_subject'].{name:name,subject:subject,issuer:issuer}" -o table
   done
   resource_group_id=$(az group show --name "$resource_group" --query id -o tsv)
   az role assignment create --assignee "$client_id" --role Contributor --scope "$resource_group_id" >/dev/null 2>&1 || true
