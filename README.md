@@ -80,13 +80,7 @@ az vm run-command invoke `
 
 ## Transcription locale Whisper
 
-Le template démarre le service optionnel `whisper` avec le profil Docker Compose `local`. OpenMinutes doit ensuite utiliser:
-
-```text
-http://whisper:8000
-```
-
-Sur une VM déjà déployée, démarrez ou vérifiez Whisper avec:
+Le service Whisper est optionnel. Pour l'utiliser, démarrez-le avec le profil officiel sur la VM:
 
 ```powershell
 az vm run-command invoke `
@@ -96,7 +90,7 @@ az vm run-command invoke `
   --scripts "cd /opt/openminutes && docker compose --profile local up -d && docker compose ps"
 ```
 
-Attendez que le conteneur `whisper` soit démarré, puis relancez **Test** dans OpenMinutes. Une première transcription peut télécharger ou initialiser le modèle local.
+OpenMinutes utilise ensuite `http://whisper:8000`.
 
 ## Mise à jour
 
