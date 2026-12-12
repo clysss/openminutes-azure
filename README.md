@@ -6,12 +6,25 @@ Ce dépôt fournit un bouton **Deploy to Azure** pour OpenMinutes et met à jour
 
 ## Ce qui est déployé
 
-- PostgreSQL 17
+- Azure PostgreSQL Flexible Server 17
 - OpenMinutes web, worker et bot
-- Deux volumes Azure Files pour PostgreSQL et les données
+- Un volume Azure Files pour les données OpenMinutes
 - Une adresse IP publique avec nom DNS Azure
 
 Les images utilisées sont celles publiées officiellement dans `ghcr.io/dennisklappe`.
+
+## Architecture de la base de données
+
+Le déploiement utilise désormais **Azure PostgreSQL Flexible Server 17** pour PostgreSQL. PostgreSQL n’est plus exécuté dans le groupe Azure Container Instances: cette solution évite les incompatibilités POSIX entre PostgreSQL et les montages SMB Azure Files.
+
+Le template crée aussi:
+
+- une base `openminutes`;
+- un serveur flexible en mode Burstable `Standard_B1ms` avec 32 Go de stockage;
+- une règle réseau permettant les services Azure, y compris Azure Container Instances;
+- une connexion TLS obligatoire depuis les conteneurs OpenMinutes.
+
+Les conteneurs `web`, `worker` et `bot` utilisent l’hôte PostgreSQL Flexible Server au lieu de `127.0.0.1`. Les données OpenMinutes restent sur un volume Azure Files séparé.
 
 ## Paramètres du bouton Azure
 
@@ -104,7 +117,7 @@ Générez-le avec des caractères hexadécimaux sans ambiguïté dans une URL Po
 openssl rand -hex 24
 ```
 
-Conservez aussi cette valeur et ne la changez pas lors des mises à jour, sinon le nouveau web et le nouveau worker ne pourront pas se reconnecter à PostgreSQL.
+Conservez aussi cette valeur et ne la changez pas après le déploiement. C’est le mot de passe administrateur du serveur PostgreSQL Flexible et il doit permettre aux conteneurs web et worker de se connecter à la base.
 
 ### Location
 
@@ -131,7 +144,7 @@ La première configuration se fait depuis l’interface OpenMinutes.
 
 Le workflow GitHub Actions vérifie toutes les six heures la dernière release d’OpenMinutes. Lorsqu’une nouvelle release est disponible, il redéploie le groupe de conteneurs avec le nouveau tag.
 
-Cette mise à jour redéploie les conteneurs mais conserve les volumes Azure Files PostgreSQL et OpenMinutes.
+Cette mise à jour redéploie les conteneurs mais conserve Azure PostgreSQL Flexible Server et le volume Azure Files OpenMinutes.
 
 ### Paramétrage automatique depuis GitHub Codespaces
 
@@ -222,7 +235,7 @@ Le workflow peut aussi être lancé manuellement depuis **Actions** avec un tag 
 
 ## Sauvegardes
 
-Avant une mise à niveau majeure, sauvegardez PostgreSQL et conservez une copie des volumes Azure Files. Les données PostgreSQL et OpenMinutes ne sont pas supprimés lors du remplacement du groupe de conteneurs.
+Avant une mise à niveau majeure, sauvegardez PostgreSQL avec Azure Database: sauvegarde automatique ou export explicite. Les données OpenMinutes sont conservées sur Azure Files lors du remplacement du groupe de conteneurs.
 
 ## Source officielle
 
