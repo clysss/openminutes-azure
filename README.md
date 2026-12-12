@@ -121,6 +121,36 @@ https://meetings.example.com/api/oauth/google/callback
 https://meetings.example.com/api/oauth/microsoft/callback
 ```
 
+## Configure HTTPS from GitHub Actions
+
+Use **Actions > Configure Caddy HTTPS > Run workflow**. Enter the complete public hostname, for example `meetings.kriboo.net`.
+
+Required repository variables:
+
+- `AZURE_RESOURCE_GROUP`;
+- `AZURE_VM_NAME`, for example `openminutes-vm`.
+
+Required repository secrets:
+
+- `AZURE_CLIENT_ID`;
+- `AZURE_TENANT_ID`;
+- `AZURE_SUBSCRIPTION_ID`.
+
+Before running the action:
+
+1. Create a DNS `A` record for the hostname pointing to the VM public IP.
+2. Confirm that the VM belongs to the resource group and has an NSG named `openminutes-nsg`.
+3. Configure Azure OIDC federation for this repository.
+
+The action opens ports `80` and `443`, downloads the Caddy script on the VM, and restarts OpenMinutes through Docker Compose. It does not require an active Codespace.
+
+Google and Microsoft OAuth callback URIs use:
+
+```text
+https://meetings.example.com/api/oauth/google/callback
+https://meetings.example.com/api/oauth/microsoft/callback
+```
+
 ## Mise à jour
 
 Sauvegardez avant une mise à jour importante:
