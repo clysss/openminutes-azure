@@ -35,7 +35,7 @@ Après le déploiement, ouvrez **openMinutesUrl** dans **Outputs** du déploieme
 L’URL HTTP de cet exemple est:
 
 ```text
-http://gmeetrec.francecentral.cloudapp.azure.com:3000/
+http://meetings.example.com:3000/
 ```
 
 La connexion est en **HTTP non chiffré**, pas en HTTPS. Ce déploiement n’installe aucun certificat TLS ni proxy inverse HTTPS. HTTPS est recommandé avant une utilisation avec des comptes Google/Microsoft, le téléphone ou depuis un réseau public.
@@ -123,7 +123,7 @@ https://meetings.example.com/api/oauth/microsoft/callback
 
 ## Configure HTTPS from GitHub Actions
 
-Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname, for example `meetings.kriboo.net`.
+Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname, for example `meetings.example.com`.
 
 ### Register Azure variables and secrets once
 
