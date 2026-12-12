@@ -42,6 +42,24 @@ done
 command -v gh >/dev/null || fail "GitHub CLI (gh) is required."
 gh auth status >/dev/null 2>&1 || fail "Authenticate with gh auth login."
 
+if ! command -v az >/dev/null 2>&1; then
+  echo "Azure CLI is not installed. Installing it in Codespaces..."
+  if command -v apt-get >/dev/null 2>&1; then
+    sudo apt-get update
+    sudo apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg
+    curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > /tmp/microsoft.gpg
+    sudo install -o root -g root -m 644 /tmp/microsoft.gpg /usr/share/keyrings/microsoft-prod.gpg
+    sudo rm -f /tmp/microsoft.gpg
+    AZ_REPO=$(lsb_release -cs)
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list >/dev/null
+    sudo apt-get update
+    sudo apt-get install -y azure-cli
+  else
+    curl -L https://aka.ms/InstallAzureCli | bash
+  fi
+  command -v az >/dev/null 2>&1 || fail "Azure CLI installation failed."
+fi
+
 if command -v az >/dev/null 2>&1; then
   if ! az account show >/dev/null 2>&1; then
     echo "Authentication Azure requested. Complete device login in the browser."
