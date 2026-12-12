@@ -44,6 +44,13 @@
     "location": {
       "type": "string",
       "defaultValue": "[resourceGroup().location]"
+    },
+    "adminPassword": {
+      "type": "securestring",
+      "defaultValue": "[concat(uniqueString(resourceGroup().id, deployment().name), 'A1!', uniqueString(subscription().subscriptionId))]",
+      "metadata": {
+        "description": "Generated administrator password for Azure VM guest provisioning; Azure Run Command is used for operations"
+      }
     }
   },
   "variables": {
@@ -179,7 +186,8 @@
           "adminUsername": "[parameters('adminUsername')]",
           "linuxConfiguration": {
             "disablePasswordAuthentication": false
-          }
+          },
+          "adminPassword": "[parameters('adminPassword')]"
         },
         "networkProfile": {
           "networkInterfaces": [
