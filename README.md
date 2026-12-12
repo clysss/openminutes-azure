@@ -123,26 +123,64 @@ https://meetings.example.com/api/oauth/microsoft/callback
 
 ## Configure HTTPS from GitHub Actions
 
-Use **Actions > Configure Caddy HTTPS > Run workflow**. Enter the complete public hostname, for example `meetings.kriboo.net`.
+Use **Actions > Configure Caddy HTTPS > Run workflow** and enter the complete public hostname, for example `meetings.kriboo.net`.
 
-Required repository variables:
+### Register Azure variables and secrets once
+
+Create a GitHub Codespace once, open a terminal, authenticate GitHub CLI, and run:
+
+```bash
+bash scripts/configure-github-action.sh
+```
+
+The script asks for:
 
 - `AZURE_RESOURCE_GROUP`;
-- `AZURE_VM_NAME`, for example `openminutes-vm`.
+- `AZURE_VM_NAME`, for example `openminutes-vm`;
+- Azure Subscription ID;
+- Azure Tenant ID;
+- Azure Client ID of the application configured for OIDC.
 
-Required repository secrets:
+It stores these values through GitHub CLI:
 
-- `AZURE_CLIENT_ID`;
-- `AZURE_TENANT_ID`;
-- `AZURE_SUBSCRIPTION_ID`.
+- variables: `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`;
+- secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
+
+A Codespace is only needed once to register these values. It is not needed to run the HTTPS or update actions afterward.
+
+Prerequisites:
+
+- a Microsoft Entra application configured with an OIDC federated credential for this GitHub repository and the `main` branch;
+- the application granted at least `Contributor` on the Azure resource group;
+- write permission for repository Actions variables and secrets;
+- GitHub CLI authenticated with `gh auth login`.
+
+Preview the configuration without storing it:
+
+```bash
+bash scripts/configure-github-action.sh --dry-run
+```
+
+You can also create the same variables and secrets manually under **Repository Settings > Secrets and variables > Actions**.
+
+### Run Caddy HTTPS
 
 Before running the action:
 
 1. Create a DNS `A` record for the hostname pointing to the VM public IP.
-2. Confirm that the VM belongs to the resource group and has an NSG named `openminutes-nsg`.
-3. Configure Azure OIDC federation for this repository.
+2. Confirm that the VM belongs to `AZURE_RESOURCE_GROUP`.
+3. Confirm that the VM has the NSG `openminutes-nsg`.
 
-The action opens ports `80` and `443`, downloads the Caddy script on the VM, and restarts OpenMinutes through Docker Compose. It does not require an active Codespace.
+In GitHub, open **Actions > Configure Caddy HTTPS > Run workflow**, enter the full hostname, and start the run.
+
+The action:
+
+- opens TCP ports `80` and `443`;
+- downloads `scripts/configure-caddy-https.sh` on the VM;
+- installs Caddy and a Let's Encrypt certificate;
+- sets `OPENMINUTES_PUBLIC_URL=https://<domain>`;
+- binds OpenMinutes web to `127.0.0.1:3000`;
+- restarts Docker Compose.
 
 Google and Microsoft OAuth callback URIs use:
 
