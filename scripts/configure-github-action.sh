@@ -147,14 +147,21 @@ if [[ "$dry_run" != true ]]; then
   fi
 
   subject="repo:${repo}:environment:production"
-  credential_json=$(printf '{"name":"github-openminutes-production","issuer":"https://token.actions.githubusercontent.com","subject":"%s","audiences":["api://AzureADTokenExchange"]}' "$subject")
-  if az ad app federated-credential create --id "$object_id" --parameters "$credential_json" >/dev/null; then
-    echo "Configured OIDC federated credential: $subject"
+  credential_json=$(cat <<JSON
+{
+  "name": "github-openminutes-production",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:${repo}:environment:production",
+  "audiences": ["api://AzureADTokenExchange"]
+}
+JSON
+)
+  if az ad app federated-credential create --id "$object_id" --parameters "$credential_json"; then
+    echo "Configured OIDC federated credential: repo:${repo}:environment:production"
   else
-    echo "OIDC federated credential may already exist or Azure rejected it; checking existing credentials..."
-    az ad app federated-credential list --id "$object_id" --query "[?subject=='$subject'].{name:name,subject:subject}" -o table
+    echo "OIDC federated credential may already exist; verifying it..."
+    az ad app federated-credential list --id "$object_id" --query "[?subject=='repo:${repo}:environment:production'].{name:name,subject:subject,issuer:issuer}" -o table
   fi
-
   resource_group_id=$(az group show --name "$resource_group" --query id -o tsv)
   az role assignment create --assignee "$client_id" --role Contributor --scope "$resource_group_id" >/dev/null 2>&1 || true
   echo "Confirmed Contributor on resource group $resource_group."
