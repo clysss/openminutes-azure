@@ -109,17 +109,22 @@ subscription_id=$(prompt_required "Azure Subscription ID" "$subscription_id")
 tenant_id=$(prompt_required "Azure Tenant ID" "$tenant_id")
 client_id=$(prompt_required "Azure Client ID" "$client_id")
 
-openminutes_secret=$(prompt_secret "Open Minutes Secret" "${OPENMINUTES_SECRET:-}")
-postgres_password=$(prompt_secret "PostgreSQL password" "${POSTGRES_PASSWORD:-}")
-
 [[ -n "$resource_group" ]] || fail "Le groupe de ressources Azure est requis."
 [[ -n "$location" ]] || fail "La région Azure est requise."
 [[ -n "$dns_label" ]] || fail "Le DNS Name Label est requis."
 [[ -n "$subscription_id" ]] || fail "Le Subscription ID Azure est requis."
 [[ -n "$tenant_id" ]] || fail "Le Tenant ID Azure est requis."
 [[ -n "$client_id" ]] || fail "Le Client ID Azure est requis."
-[[ -n "$openminutes_secret" ]] || fail "Open Minutes Secret est requis."
-[[ -n "$postgres_password" ]] || fail "Le mot de passe PostgreSQL est requis."
+
+if [[ "$dry_run" == true ]]; then
+  openminutes_secret="<non demandé>"
+  postgres_password="<non demandé>"
+else
+  openminutes_secret=$(prompt_secret "Open Minutes Secret" "${OPENMINUTES_SECRET:-}")
+  postgres_password=$(prompt_secret "PostgreSQL password" "${POSTGRES_PASSWORD:-}")
+  [[ -n "$openminutes_secret" ]] || fail "Open Minutes Secret est requis."
+  [[ -n "$postgres_password" ]] || fail "Le mot de passe PostgreSQL est requis."
+fi
 
 if [[ "$dry_run" == true ]]; then
   echo "Dépôt: $repo"
