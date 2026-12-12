@@ -133,6 +133,8 @@ Create a GitHub Codespace once, open a terminal, authenticate GitHub CLI, and ru
 bash scripts/configure-github-action.sh
 ```
 
+Azure CLI is installed automatically in Codespaces if it is missing. The script then opens Azure device login when needed.
+
 The script:
 
 - logs in to Azure with `az login --use-device-code` if necessary;
