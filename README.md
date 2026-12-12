@@ -16,7 +16,7 @@ Le déploiement utilise le `compose.yaml` officiel d'OpenMinutes:
 
 - **Open Minutes Tag**: `0.1` pour suivre les patches de cette branche, ou une version exacte comme `0.1.3`. Évitez `latest`.
 - **Dns Name Label**: nom DNS public unique. Lettres minuscules, chiffres ou tirets; commencez par une lettre.
-- **Vm Size**: `Standard_B2s` est recommandé pour démarrer: 2 vCPU et 4 Go de RAM.
+- **Vm Size**: `Standard_B2s` est recommandé pour démarrer; il fournit 2 vCPU et 4 Go de RAM. Augmentez la taille si plusieurs réunions sont simultanées.
 - **Admin Username**: nom administrateur de la VM, `azureuser` par défaut.
 - **Location**: région Azure du déploiement.
 
