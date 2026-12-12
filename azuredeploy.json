@@ -35,10 +35,12 @@
   "variables": {
     "storageAccountName": "[concat('om', uniqueString(resourceGroup().id, deployment().name))]",
     "containerGroupName": "openminutes",
-    "pgShareName": "openminutes-pg",
     "dataShareName": "openminutes-data",
-    "databaseUrl": "[concat('postgres://openminutes:', parameters('postgresPassword'), '@127.0.0.1:5432/openminutes')]",
-    "registry": "ghcr.io/dennisklappe"
+    "databaseUrl": "[concat('postgres://openminutes:', uriComponent(parameters('postgresPassword')), '@', variables('databaseHost'), ':5432/openminutes?sslmode=require')]",
+    "registry": "ghcr.io/dennisklappe",
+    "postgresServerName": "[concat('openminutes-', uniqueString(resourceGroup().id, deployment().name))]",
+    "postgresDatabaseName": "openminutes",
+    "databaseHost": "[concat(variables('postgresServerName'), '.postgres.database.azure.com')]"
   },
   "resources": [
     {
@@ -64,25 +66,52 @@
       "properties": {}
     },
     {
-      "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
-      "apiVersion": "2023-05-01",
-      "name": "[concat(variables('storageAccountName'), '/default/', variables('pgShareName'))]",
-      "dependsOn": [
-        "[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageAccountName'), 'default')]"
-      ],
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+      "apiVersion": "2024-08-01",
+      "name": "[variables('postgresServerName')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "Standard_B1ms",
+        "tier": "Burstable"
+      },
       "properties": {
-        "shareQuota": 20
+        "administratorLogin": "openminutes",
+        "administratorLoginPassword": "[parameters('postgresPassword')]",
+        "version": "17",
+        "authConfig": {
+          "activeDirectoryAuth": "Disabled",
+          "passwordAuth": "Enabled"
+        },
+        "network": {
+          "publicNetworkAccess": "Enabled"
+        },
+        "storage": {
+          "storageSizeGB": 32
+        }
       }
     },
     {
-      "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
-      "apiVersion": "2023-05-01",
-      "name": "[concat(variables('storageAccountName'), '/default/', variables('dataShareName'))]",
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/databases",
+      "apiVersion": "2024-08-01",
+      "name": "[concat(variables('postgresServerName'), '/openminutes')]",
       "dependsOn": [
-        "[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageAccountName'), 'default')]"
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]"
       ],
       "properties": {
-        "shareQuota": 100
+        "charset": "UTF8",
+        "collation": "en_US.UTF-8"
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
+      "apiVersion": "2024-08-01",
+      "name": "[concat(variables('postgresServerName'), '/AllowAllAzureServices')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]"
+      ],
+      "properties": {
+        "startIpAddress": "0.0.0.0",
+        "endIpAddress": "0.0.0.0"
       }
     },
     {
@@ -91,8 +120,8 @@
       "name": "[variables('containerGroupName')]",
       "location": "[parameters('location')]",
       "dependsOn": [
-        "[resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', variables('storageAccountName'), 'default', variables('pgShareName'))]",
-        "[resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', variables('storageAccountName'), 'default', variables('dataShareName'))]"
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', variables('storageAccountName'), 'default', variables('dataShareName'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/databases', variables('postgresServerName'), variables('postgresDatabaseName'))]"
       ],
       "properties": {
         "osType": "Linux",
@@ -108,43 +137,6 @@
           ]
         },
         "containers": [
-          {
-            "name": "postgres",
-            "properties": {
-              "image": "postgres:17-alpine",
-              "resources": {
-                "requests": {
-                  "cpu": 1,
-                  "memoryInGB": 1.5
-                }
-              },
-              "ports": [
-                {
-                  "port": 5432
-                }
-              ],
-              "environmentVariables": [
-                {
-                  "name": "POSTGRES_USER",
-                  "value": "openminutes"
-                },
-                {
-                  "name": "POSTGRES_PASSWORD",
-                  "secureValue": "[parameters('postgresPassword')]"
-                },
-                {
-                  "name": "POSTGRES_DB",
-                  "value": "openminutes"
-                }
-              ],
-              "volumeMounts": [
-                {
-                  "name": "pgdata",
-                  "mountPath": "/var/lib/postgresql/data"
-                }
-              ]
-            }
-          },
           {
             "name": "web",
             "properties": {
@@ -264,14 +256,6 @@
           }
         ],
         "volumes": [
-          {
-            "name": "pgdata",
-            "azureFile": {
-              "shareName": "[variables('pgShareName')]",
-              "storageAccountName": "[variables('storageAccountName')]",
-              "storageAccountKey": "[listKeys(resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName')), '2023-05-01').keys[0].value]"
-            }
-          },
           {
             "name": "data",
             "azureFile": {
