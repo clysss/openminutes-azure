@@ -133,6 +133,71 @@ Le workflow GitHub Actions vérifie toutes les six heures la dernière release d
 
 Cette mise à jour redéploie les conteneurs mais conserve les volumes Azure Files PostgreSQL et OpenMinutes.
 
+### Paramétrage automatique depuis GitHub Codespaces
+
+Le dépôt fournit `scripts/configure-github-action.sh` pour créer les variables et secrets GitHub Actions utilisés par le workflow. Le script doit être lancé depuis une **instance GitHub Codespaces** du dépôt; il refuse volontairement les exécutions hors Codespaces.
+
+Créez une instance avec **Code > Codespaces > Create codespace on main**, attendez son démarrage, puis lancez:
+
+```bash
+cd /workspaces/openminutes-azure
+bash scripts/configure-github-action.sh
+```
+
+Prérequis dans le Codespace:
+
+- `gh` installé et authentifié avec `gh auth login`;
+- accès en écriture sur les variables et secrets du dépôt;
+- Azure CLI connecté avec `az login` si vous voulez que le script récupère automatiquement le Subscription ID et le Tenant ID;
+- un identifiant d'application Microsoft Entra déjà configuré pour une fédération OIDC GitHub Actions.
+
+Le script demande:
+
+- groupe de ressources Azure;
+- région Azure, par exemple `francecentral`;
+- DNS Name Label utilisé au déploiement;
+- Azure Subscription ID;
+- Azure Tenant ID;
+- Azure Client ID de l'application OIDC;
+- `OPENMINUTES_SECRET`;
+- mot de passe PostgreSQL.
+
+Les cinq secrets sont envoyés à GitHub avec `gh secret set` depuis l'entrée masquée du terminal ou depuis les variables d'environnement correspondantes. Les mots de passe ne sont ni affichés, ni écrits dans le dépôt ni conservés dans le script.
+
+Une aide non interactive est disponible avec un aperçu sans écriture:
+
+```bash
+bash scripts/configure-github-action.sh --dry-run
+```
+
+Les valeurs peuvent aussi être fournies avec les variables d'environnement suivantes:
+
+- `AZURE_RESOURCE_GROUP`;
+- `AZURE_LOCATION`;
+- `OPENMINUTES_DNS_LABEL`;
+- `AZURE_SUBSCRIPTION_ID`;
+- `AZURE_TENANT_ID`;
+- `AZURE_CLIENT_ID`;
+- `OPENMINUTES_SECRET`;
+- `POSTGRES_PASSWORD`.
+
+Exemple entièrement argumenté:
+
+```bash
+bash scripts/configure-github-action.sh \
+  --repo clysss/openminutes-azure \
+  --resource-group rg-openminutes \
+  --location francecentral \
+  --dns-label openminutes-clysss \
+  --subscription-id <subscription-id> \
+  --tenant-id <tenant-id> \
+  --client-id <client-id>
+```
+
+Dans cet exemple, les deux mots de passe sont saisis masqués par le terminal.
+
+Le script configure uniquement les variables et secrets GitHub. Il ne crée ni application Microsoft Entra ni fédération OIDC: configurez-les avant de lancer l'action, puis accordez à l'identité Azure au moins `Contributor` sur le groupe de ressources.
+
 ### Variables GitHub
 
 Dans **Settings > Secrets and variables > Actions**:
