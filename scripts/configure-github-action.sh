@@ -147,21 +147,28 @@ if [[ "$dry_run" != true ]]; then
   fi
 
   subject="repo:${repo}:environment:production"
-  credential_json=$(cat <<JSON
+  repo_owner=${repo%%/*}
+  repo_name=${repo#*/}
+  repo_owner_id=$(gh api "repos/$repo_owner/$repo_name" --jq .owner.id)
+  repo_id=$(gh api "repos/$repo_owner/$repo_name" --jq .id)
+  oidc_subjects=("repo:${repo}:environment:production" "repo:${repo_owner}@${repo_owner_id}/${repo_name}@${repo_id}:environment:production")
+  for oidc_subject in "${oidc_subjects[@]}"; do
+    oidc_name=$(if [[ "$oidc_subject" == "repo:${repo}:environment:production" ]]; then echo github-openminutes-production; else echo github-openminutes-production-observed; fi)
+    credential_json=$(cat <<JSON
 {
-  "name": "github-openminutes-production",
+  "name": "$oidc_name",
   "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:${repo}:environment:production",
+  "subject": "$oidc_subject",
   "audiences": ["api://AzureADTokenExchange"]
 }
 JSON
 )
-  if az ad app federated-credential create --id "$object_id" --parameters "$credential_json"; then
-    echo "Configured OIDC federated credential: repo:${repo}:environment:production"
-  else
-    echo "OIDC federated credential may already exist; verifying it..."
-    az ad app federated-credential list --id "$object_id" --query "[?subject=='repo:${repo}:environment:production'].{name:name,subject:subject,issuer:issuer}" -o table
-  fi
+    if az ad app federated-credential create --id "$object_id" --parameters "$credential_json" >/dev/null; then
+      echo "Configured OIDC federated credential: $oidc_subject"
+    else
+      az ad app federated-credential list --id "$object_id" --query "[?subject=='$oidc_subject'].{name:name,subject:subject,issuer:issuer}" -o table
+    fi
+  done
   resource_group_id=$(az group show --name "$resource_group" --query id -o tsv)
   az role assignment create --assignee "$client_id" --role Contributor --scope "$resource_group_id" >/dev/null 2>&1 || true
   echo "Confirmed Contributor on resource group $resource_group."
