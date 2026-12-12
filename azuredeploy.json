@@ -2,11 +2,36 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
-    "openMinutesTag": { "type": "string", "defaultValue": "0.1", "metadata": { "description": "Tag officiel des images OpenMinutes" } },
-    "dnsNameLabel": { "type": "string", "metadata": { "description": "Nom DNS globalement unique" } },
-    "openMinutesSecret": { "type": "securestring", "minLength": 32, "metadata": { "description": "OPENMINUTES_SECRET: conservez cette valeur" } },
-    "postgresPassword": { "type": "securestring", "minLength": 16, "metadata": { "description": "Mot de passe PostgreSQL" } },
-    "location": { "type": "string", "defaultValue": "[resourceGroup().location]" }
+    "openMinutesTag": {
+      "type": "string",
+      "defaultValue": "0.1",
+      "metadata": {
+        "description": "Tag officiel des images OpenMinutes"
+      }
+    },
+    "dnsNameLabel": {
+      "type": "string",
+      "metadata": {
+        "description": "Nom DNS globalement unique"
+      }
+    },
+    "openMinutesSecret": {
+      "type": "securestring",
+      "metadata": {
+        "description": "OPENMINUTES_SECRET: conservez cette valeur"
+      }
+    },
+    "postgresPassword": {
+      "type": "securestring",
+      "minLength": 16,
+      "metadata": {
+        "description": "Mot de passe PostgreSQL"
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]"
+    }
   },
   "variables": {
     "storageAccountName": "[concat('om', uniqueString(resourceGroup().id, deployment().name))]",
@@ -22,30 +47,44 @@
       "apiVersion": "2023-05-01",
       "name": "[variables('storageAccountName')]",
       "location": "[parameters('location')]",
-      "sku": { "name": "Standard_LRS" },
+      "sku": {
+        "name": "Standard_LRS"
+      },
       "kind": "StorageV2",
-      "properties": { "supportsHttpsTrafficOnly": true }
+      "properties": {
+        "supportsHttpsTrafficOnly": true
+      }
     },
     {
       "type": "Microsoft.Storage/storageAccounts/fileServices",
       "apiVersion": "2023-05-01",
       "name": "[concat(variables('storageAccountName'), '/default')]",
-      "dependsOn": ["[resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName'))]"],
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName'))]"
+      ],
       "properties": {}
     },
     {
       "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
       "apiVersion": "2023-05-01",
       "name": "[concat(variables('storageAccountName'), '/default/', variables('pgShareName'))]",
-      "dependsOn": ["[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageAccountName'), 'default')]"],
-      "properties": { "shareQuota": 20 }
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageAccountName'), 'default')]"
+      ],
+      "properties": {
+        "shareQuota": 20
+      }
     },
     {
       "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
       "apiVersion": "2023-05-01",
       "name": "[concat(variables('storageAccountName'), '/default/', variables('dataShareName'))]",
-      "dependsOn": ["[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageAccountName'), 'default')]"],
-      "properties": { "shareQuota": 100 }
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageAccountName'), 'default')]"
+      ],
+      "properties": {
+        "shareQuota": 100
+      }
     },
     {
       "type": "Microsoft.ContainerInstance/containerGroups",
@@ -62,65 +101,166 @@
         "ipAddress": {
           "type": "Public",
           "dnsNameLabel": "[parameters('dnsNameLabel')]",
-          "ports": [{ "protocol": "TCP", "port": 3000 }]
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": 3000
+            }
+          ]
         },
         "containers": [
           {
             "name": "postgres",
             "properties": {
               "image": "postgres:17-alpine",
-              "resources": { "requests": { "cpu": 1, "memoryInGB": 1.5 } },
-              "ports": [{ "port": 5432 }],
-              "environmentVariables": [
-                { "name": "POSTGRES_USER", "value": "openminutes" },
-                { "name": "POSTGRES_PASSWORD", "secureValue": "[parameters('postgresPassword')]" },
-                { "name": "POSTGRES_DB", "value": "openminutes" }
+              "resources": {
+                "requests": {
+                  "cpu": 1,
+                  "memoryInGB": 1.5
+                }
+              },
+              "ports": [
+                {
+                  "port": 5432
+                }
               ],
-              "volumeMounts": [{ "name": "pgdata", "mountPath": "/var/lib/postgresql/data" }]
+              "environmentVariables": [
+                {
+                  "name": "POSTGRES_USER",
+                  "value": "openminutes"
+                },
+                {
+                  "name": "POSTGRES_PASSWORD",
+                  "secureValue": "[parameters('postgresPassword')]"
+                },
+                {
+                  "name": "POSTGRES_DB",
+                  "value": "openminutes"
+                }
+              ],
+              "volumeMounts": [
+                {
+                  "name": "pgdata",
+                  "mountPath": "/var/lib/postgresql/data"
+                }
+              ]
             }
           },
           {
             "name": "web",
             "properties": {
               "image": "[concat(variables('registry'), '/openminutes-web:', parameters('openMinutesTag'))]",
-              "resources": { "requests": { "cpu": 1, "memoryInGB": 2 } },
-              "ports": [{ "port": 3000 }],
-              "environmentVariables": [
-                { "name": "DATABASE_URL", "secureValue": "[variables('databaseUrl')]" },
-                { "name": "OPENMINUTES_SECRET", "secureValue": "[parameters('openMinutesSecret')]" },
-                { "name": "OPENMINUTES_DATA_DIR", "value": "/data" },
-                { "name": "TZ", "value": "UTC" },
-                { "name": "OPENMINUTES_AUTH", "value": "password" }
+              "resources": {
+                "requests": {
+                  "cpu": 1,
+                  "memoryInGB": 2
+                }
+              },
+              "ports": [
+                {
+                  "port": 3000
+                }
               ],
-              "volumeMounts": [{ "name": "data", "mountPath": "/data" }]
+              "environmentVariables": [
+                {
+                  "name": "DATABASE_URL",
+                  "secureValue": "[variables('databaseUrl')]"
+                },
+                {
+                  "name": "OPENMINUTES_SECRET",
+                  "secureValue": "[parameters('openMinutesSecret')]"
+                },
+                {
+                  "name": "OPENMINUTES_DATA_DIR",
+                  "value": "/data"
+                },
+                {
+                  "name": "TZ",
+                  "value": "UTC"
+                },
+                {
+                  "name": "OPENMINUTES_AUTH",
+                  "value": "password"
+                }
+              ],
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
             }
           },
           {
             "name": "worker",
             "properties": {
               "image": "[concat(variables('registry'), '/openminutes-worker:', parameters('openMinutesTag'))]",
-              "resources": { "requests": { "cpu": 1, "memoryInGB": 2 } },
+              "resources": {
+                "requests": {
+                  "cpu": 1,
+                  "memoryInGB": 2
+                }
+              },
               "environmentVariables": [
-                { "name": "DATABASE_URL", "secureValue": "[variables('databaseUrl')]" },
-                { "name": "OPENMINUTES_SECRET", "secureValue": "[parameters('openMinutesSecret')]" },
-                { "name": "OPENMINUTES_DATA_DIR", "value": "/data" },
-                { "name": "TZ", "value": "UTC" }
+                {
+                  "name": "DATABASE_URL",
+                  "secureValue": "[variables('databaseUrl')]"
+                },
+                {
+                  "name": "OPENMINUTES_SECRET",
+                  "secureValue": "[parameters('openMinutesSecret')]"
+                },
+                {
+                  "name": "OPENMINUTES_DATA_DIR",
+                  "value": "/data"
+                },
+                {
+                  "name": "TZ",
+                  "value": "UTC"
+                }
               ],
-              "volumeMounts": [{ "name": "data", "mountPath": "/data" }]
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
             }
           },
           {
             "name": "bot",
             "properties": {
               "image": "[concat(variables('registry'), '/openminutes-bot:', parameters('openMinutesTag'))]",
-              "resources": { "requests": { "cpu": 2, "memoryInGB": 4 } },
+              "resources": {
+                "requests": {
+                  "cpu": 2,
+                  "memoryInGB": 4
+                }
+              },
               "environmentVariables": [
-                { "name": "DATABASE_URL", "secureValue": "[variables('databaseUrl')]" },
-                { "name": "OPENMINUTES_SECRET", "secureValue": "[parameters('openMinutesSecret')]" },
-                { "name": "OPENMINUTES_DATA_DIR", "value": "/data" },
-                { "name": "TZ", "value": "UTC" }
+                {
+                  "name": "DATABASE_URL",
+                  "secureValue": "[variables('databaseUrl')]"
+                },
+                {
+                  "name": "OPENMINUTES_SECRET",
+                  "secureValue": "[parameters('openMinutesSecret')]"
+                },
+                {
+                  "name": "OPENMINUTES_DATA_DIR",
+                  "value": "/data"
+                },
+                {
+                  "name": "TZ",
+                  "value": "UTC"
+                }
               ],
-              "volumeMounts": [{ "name": "data", "mountPath": "/data" }]
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
             }
           }
         ],
