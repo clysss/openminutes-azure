@@ -92,6 +92,35 @@ az vm run-command invoke `
 
 OpenMinutes utilise ensuite `http://whisper:8000`.
 
+## HTTPS with Caddy
+
+HTTPS is not enabled by the initial Docker Compose deployment. Configure it after deployment with the separate script:
+
+```powershell
+az vm run-command invoke `
+  --resource-group gMeetRecord_grp `
+  --name openminutes-vm `
+  --command-id RunShellScript `
+  --scripts "cd /tmp && curl -fsSLO https://raw.githubusercontent.com/clysss/openminutes-azure/main/scripts/configure-caddy-https.sh && sudo bash configure-caddy-https.sh --domain meetings.example.com"
+```
+
+Replace `meetings.example.com` with the complete public hostname you control.
+
+Before running the script:
+
+1. Create a DNS `A` record for the hostname pointing to the VM public IP.
+2. Open TCP ports `80` and `443` in Azure Network Security Group `openminutes-nsg`.
+3. Use a real DNS hostname, not the Azure HTTP-only default label.
+
+The script installs Caddy, creates `/etc/caddy/Caddyfile`, sets `OPENMINUTES_PUBLIC_URL=https://<domain>` in `.env`, adds `compose.override.yaml`, and restarts OpenMinutes. It binds the web container to `127.0.0.1:3000` and requires Caddy for external access.
+
+Google and Microsoft OAuth callback URIs use the exact HTTPS hostname:
+
+```text
+https://meetings.example.com/api/oauth/google/callback
+https://meetings.example.com/api/oauth/microsoft/callback
+```
+
 ## Mise à jour
 
 Sauvegardez avant une mise à jour importante:
