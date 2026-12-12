@@ -2,7 +2,7 @@
 
 Ce dépôt déploie OpenMinutes sur **une seule VM Azure Ubuntu** en utilisant exactement le `compose.yaml` officiel du projet avec Docker Compose.
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Fmain%2Fazuredeploy.json%3Fv%3Dcompose-vm-20261212-3)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Fmain%2Fazuredeploy.json%3Fv%3Dcompose-vm-20261212-4)
 
 ## Contenu du déploiement
 
@@ -87,7 +87,7 @@ Taille Azure de la VM. Pour une réunion simultanée légère, la taille par dé
 7. Lancez le déploiement.
 8. Lancez le déploiement et attendez l'installation de Docker Compose.
 
-À la fin, ouvrez `openMinutesUrl` affichée dans les sorties du déploiement. La VM reçoit automatiquement un mot de passe généré par ARM. Le port SSH n'est pas exposé et les opérations utilisent Azure Run Command depuis Azure CLI:
+À la fin, ouvrez `openMinutesUrl` affichée dans les sorties du déploiement. La VM utilise une clé publique SSH interne, sans mot de passe administrateur utilisateur. Le port SSH n'est pas exposé et les opérations utilisent Azure Run Command depuis Azure CLI:
 
 ```bash
 az vm run-command invoke \
