@@ -32,7 +32,15 @@ Le mot de passe PostgreSQL reste à sa valeur par défaut du `compose.yaml` offi
 
 Après le déploiement, ouvrez **openMinutesUrl** dans **Outputs** du déploiement Azure.
 
-L'URL ressemble à:
+L’URL HTTP de cet exemple est:
+
+```text
+http://gmeetrec.francecentral.cloudapp.azure.com:3000/
+```
+
+La connexion est en **HTTP non chiffré**, pas en HTTPS. Ce déploiement n’installe aucun certificat TLS ni proxy inverse HTTPS. HTTPS est recommandé avant une utilisation avec des comptes Google/Microsoft, le téléphone ou depuis un réseau public.
+
+Pour une autre DNS label ou région, l’URL ressemble à:
 
 ```text
 http://<dns-name-label>.francecentral.cloudapp.azure.com:3000
