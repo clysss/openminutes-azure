@@ -170,7 +170,7 @@
             "createOption": "FromImage",
             "diskSizeGB": 64,
             "managedDisk": {
-              "storageAccountType": "Premium_LRS"
+              "storageAccountType": "Standard_LRS"
             }
           }
         },
