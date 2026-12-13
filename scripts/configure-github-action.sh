@@ -143,7 +143,7 @@ vm_id=$(az vm show --resource-group "$resource_group" --name "$vm_name" --query 
 app_name="openminutes-azure-github-actions"
 ensure_role() {
   local role="$1" scope="$2" description="$3" assignments role_verified attempt
-  assignments=$(az role assignment list --assignee "$principal_id" --scope "$scope" --all -o json)
+  assignments=$(az role assignment list --assignee "$principal_id" --scope "$scope" -o json)
   if printf '%s' "$assignments" | jq -e --arg scope "$scope" --arg role "$role" \
     'any(.[]; .roleDefinitionName == $role and (.scope | ascii_downcase) == ($scope | ascii_downcase))' >/dev/null; then
     echo "$role role is present on $description."
@@ -154,7 +154,7 @@ ensure_role() {
       --role "$role" --scope "$scope" >/dev/null
     role_verified=false
     for attempt in 1 2 3 4 5 6; do
-      assignments=$(az role assignment list --assignee "$principal_id" --scope "$scope" --all -o json)
+      assignments=$(az role assignment list --assignee "$principal_id" --scope "$scope" -o json)
       if printf '%s' "$assignments" | jq -e --arg scope "$scope" --arg role "$role" \
         'any(.[]; .roleDefinitionName == $role and (.scope | ascii_downcase) == ($scope | ascii_downcase))' >/dev/null; then
         role_verified=true

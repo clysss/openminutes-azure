@@ -86,6 +86,8 @@ elif args[:4] == ["ad", "app", "federated-credential", "create"]:
         sys.exit("Cannot create federated credential")
     state["credentials"].append(json.loads(value("--parameters")))
 elif args[:3] == ["role", "assignment", "list"]:
+    if "--all" in args and "--scope" in args:
+        sys.exit("group or scope are not required when --all is used")
     output(state["roles"])
 elif args[:3] == ["role", "assignment", "create"]:
     if os.environ.get("FAIL_ROLE") in ("1", value("--role")):
