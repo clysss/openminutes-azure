@@ -2,7 +2,7 @@
 
 Ce dépôt déploie OpenMinutes avec Docker Compose sur une seule VM Azure Ubuntu.
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Ffeature%2Fexternal-caddy%2Fazuredeploy.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Fmain%2Fazuredeploy.json)
 
 Le déploiement utilise le `compose.yaml` officiel d'OpenMinutes:
 
@@ -58,7 +58,7 @@ https://<nom-de-domaine-complet>/api/oauth/microsoft/callback
 
 ## Mise à jour
 
-Sauvegardez avant une mise à jour importante:
+Sauvegardez avant une mise à niveau importante:
 
 ```bash
 cd /opt/openminutes
