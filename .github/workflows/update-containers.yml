@@ -1,35 +1,37 @@
 name: Update OpenMinutes containers
 
 on:
-  schedule:
-    - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       tag:
-        description: "OpenMinutes tag, for example 0.1.3"
-        required: false
+        description: "OpenMinutes version or release line, for example 0.5.2 or 0.5"
+        required: true
         type: string
 
 permissions:
   contents: read
   id-token: write
 
+concurrency:
+  group: openminutes-update
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Resolve OpenMinutes tag
-        id: release
+      - uses: actions/checkout@v4
+
+      - name: Validate version
+        env:
+          TAG: ${{ inputs.tag }}
         shell: bash
         run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            TAG="${{ inputs.tag }}"
-          else
-            TAG=$(curl -fsSL https://api.github.com/repos/dennisklappe/openminutes/releases/latest | jq -r '.tag_name' | sed 's/^v//')
-          fi
-          test -n "$TAG" && test "$TAG" != "null"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          [[ "$TAG" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || {
+            echo "Enter a numeric version or release line, for example 0.5.2 or 0.5." >&2
+            exit 1
+          }
 
       - uses: azure/login@v3
         with:
@@ -37,10 +39,35 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Back up and update Docker Compose
+      - name: Back up and update OpenMinutes on the VM
+        env:
+          TAG: ${{ inputs.tag }}
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM_NAME: ${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}
+        shell: bash
         run: |
-          az vm run-command invoke \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --name "${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}" \
+          set -euo pipefail
+          test -n "$RESOURCE_GROUP"
+          {
+            printf '%s\n' 'set -e' 'cd /opt/openminutes' \
+              'script=$(mktemp)' 'trap '\''rm -f -- "$script"'\'' EXIT' \
+              'cat > "$script" <<'\''OPENMINUTES_SCRIPT'\'
+            cat scripts/update-openminutes.sh
+            printf '\nOPENMINUTES_SCRIPT\nbash "$script" '\''%s'\'' </dev/null\n' "$TAG"
+          } > "$RUNNER_TEMP/openminutes-update-command.sh"
+          result=$(az vm run-command invoke \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$VM_NAME" \
             --command-id RunShellScript \
-            --scripts "sudo bash /opt/openminutes/update.sh '${{ steps.release.outputs.tag }}'"
+            --scripts @"$RUNNER_TEMP/openminutes-update-command.sh" \
+            --output json)
+          printf '%s\n' "$result" | jq -r '.value[].message'
+          printf '%s\n' "$result" | jq -e \
+            '[.value[] | if .code == "ProvisioningState/succeeded" then
+              (.message | split("[stdout]\n")[1] // "" | split("\n[stderr]")[0])
+              elif .code == "ComponentStatus/StdOut/succeeded" then .message
+              else "" end | split("\n")[] | select(. == "OPENMINUTES_UPDATE_COMPLETED")] | length == 1' \
+            >/dev/null || {
+              echo "The VM did not confirm a successful update; inspect the output above." >&2
+              exit 1
+            }

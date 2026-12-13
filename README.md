@@ -58,25 +58,28 @@ https://<nom-de-domaine-complet>/api/oauth/microsoft/callback
 
 ## Mise à jour
 
-Sauvegardez avant une mise à niveau importante:
+Dans GitHub Actions, lancez manuellement **Update OpenMinutes containers** avec
+une version numérique (`0.5.2`) ou une branche de version (`0.5`). Consultez les
+notes de version avant de changer de branche mineure. Il n'y a pas de mise à
+jour automatique.
 
-```bash
-cd /opt/openminutes
-sudo docker compose exec -T db pg_dump -U openminutes -Fc openminutes > openminutes-$(date +%F).dump
-sudo docker compose run --rm --no-deps --user root -v "$PWD:/backup" --entrypoint tar web czf /backup/openminutes-data-$(date +%F).tgz -C /data .
-```
+L'action sauvegarde la base PostgreSQL, le volume de données et `.env` dans un
+répertoire privé sous `/opt/openminutes/backups` sur la VM, puis met à jour
+`OPENMINUTES_TAG`, télécharge les images et redémarre les conteneurs en
+attendant leur disponibilité. Elle vérifie que Caddy est actif et que l'URL
+HTTPS répond avant la mise à jour ; ensuite, elle vérifie la version à la fois
+en local et à travers Caddy. Elle conserve le fichier Compose existant et ne reconfigure ni
+Caddy ni les ressources réseau. L'URL `OPENMINUTES_PUBLIC_URL` doit utiliser
+HTTPS sur le port 443 et disposer d'un certificat valide. Azure Run Command peut
+installer ou utiliser une extension de la VM.
 
-Conservez `.env`; `OPENMINUTES_SECRET` permet de déchiffrer les secrets enregistrés.
-
-Puis utilisez les commandes officielles d'OpenMinutes:
-
-```bash
-cd /opt/openminutes
-sudo docker compose pull
-sudo docker compose up -d
-```
-
-Caddy reste actif hors de Docker Compose et n'est pas recréé par la mise à jour OpenMinutes. Le script `sudo /opt/openminutes/update.sh <tag>` conserve la liaison du port `3000` à `127.0.0.1` lorsqu'il télécharge le fichier Compose officiel.
+Conservez aussi une copie des sauvegardes **hors de la VM**, en protégeant
+`.env` : `OPENMINUTES_SECRET` est nécessaire pour déchiffrer les secrets.
+Les sauvegardes sont prises pendant que l'application fonctionne ; elles ne
+constituent pas un instantané coordonné. En cas d'échec après une migration,
+consultez la [procédure officielle de restauration](https://github.com/dennisklappe/openminutes/blob/main/docs/upgrading.md#back-up-first).
+Une migration ne peut pas être annulée simplement en revenant à une ancienne
+version. L'action ne restaure pas automatiquement les données.
 
 ## Configuration GitHub Actions depuis Codespaces
 
@@ -87,6 +90,28 @@ bash scripts/configure-github-action.sh
 ```
 
 Le script configure les variables et secrets nécessaires aux actions Azure.
+Il crée ou réutilise une application Entra, configure la fédération OIDC et
+attribue le rôle **Contributor au groupe de ressources** et **Reader à la
+souscription** pour faciliter sa découverte par Azure Login. Reader permet de
+lire les ressources de la souscription sans les modifier ; Contributor permet
+aussi de modifier les ressources réseau du groupe, même si l'action de mise à
+jour ne le fait pas. Il faut donc des droits suffisants sur Entra, la
+souscription et le dépôt GitHub.
+L'environnement GitHub `production` doit exister ; les secrets ou variables
+Azure définis à ce niveau doivent être supprimés avant d'exécuter le script,
+car ils priment sur les valeurs du dépôt.
+
+Pour contrôler les changements prévus sans modifier Azure ni GitHub :
+
+```bash
+bash scripts/configure-github-action.sh --dry-run
+```
+
+Le script peut demander une authentification interactive et sélectionner
+localement une souscription Azure. Utilisez `--subscription-id` et, si plusieurs
+applications portent le même nom, `--client-id` pour choisir explicitement.
+La vérification effective de la connexion OIDC nécessite ensuite une exécution
+GitHub Actions.
 
 ## Sources
 
