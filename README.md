@@ -76,7 +76,7 @@ sudo docker compose pull
 sudo docker compose up -d
 ```
 
-Caddy reste actif hors de Docker Compose et n'est pas recréé par la mise à jour OpenMinutes.
+Caddy reste actif hors de Docker Compose et n'est pas recréé par la mise à jour OpenMinutes. Le script `sudo /opt/openminutes/update.sh <tag>` conserve la liaison du port `3000` à `127.0.0.1` lorsqu'il télécharge le fichier Compose officiel.
 
 ## Configuration GitHub Actions depuis Codespaces
 
