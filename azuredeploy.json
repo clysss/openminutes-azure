@@ -173,8 +173,9 @@
           "computerName": "openminutes",
           "adminUsername": "azureuser",
           "linuxConfiguration": {
-            "disablePasswordAuthentication": true
-          }
+            "disablePasswordAuthentication": false
+          },
+          "adminPassword": "[concat(uniqueString(resourceGroup().id, deployment().name), 'Az9!aZ')]"
         },
         "networkProfile": {
           "networkInterfaces": [
