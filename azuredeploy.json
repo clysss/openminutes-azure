@@ -35,7 +35,7 @@
     "subnetName": "openminutes-subnet",
     "publicIpName": "openminutes-ip",
     "osDiskName": "openminutes-osdisk",
-    "installScript": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y ca-certificates curl\ncurl -fsSL https://get.docker.com | sh\nmkdir -p /opt/openminutes\ncd /opt/openminutes\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nsed -i \"s|- '${OPENMINUTES_PORT:-3000}:3000'|- '127.0.0.1:${OPENMINUTES_PORT:-3000}:3000'|\" compose.yaml\necho \"OPENMINUTES_SECRET=$(openssl rand -hex 32)\" > .env\n\ncat >> .env <<EOF\nOPENMINUTES_TAG=__OPENMINUTES_VERSION__\nOPENMINUTES_PORT=3000\nOPENMINUTES_PUBLIC_URL=https://__PUBLIC_DOMAIN_NAME__\nTZ=UTC\nEOF\ncat > update.sh <<'UPDATE_EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/openminutes\nTAG=\"${1:-0.1}\"\nsed -i \"s/^OPENMINUTES_TAG=.*/OPENMINUTES_TAG=$TAG/\" .env\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nsed -i \"s|- '${OPENMINUTES_PORT:-3000}:3000'|- '127.0.0.1:${OPENMINUTES_PORT:-3000}:3000'|\" compose.yaml\nBACKUP_DATE=$(date +%F-%H%M%S)\ndocker compose exec -T db pg_dump -U openminutes -Fc openminutes > \"openminutes-$BACKUP_DATE.dump\" || true\ndocker compose --profile local pull\ndocker compose --profile local up -d\nUPDATE_EOF\nchmod 700 update.sh .env\nchmod 700 /opt/openminutes\napt-get install -y debian-keyring debian-archive-keyring apt-transport-https caddy 2>/dev/null || true\nif command -v caddy >/dev/null 2>&1; then\n  cat > /etc/caddy/Caddyfile <<CADDY_EOF\n__PUBLIC_DOMAIN_NAME__ {\n  reverse_proxy 127.0.0.1:3000\n}\nCADDY_EOF\n  caddy validate --config /etc/caddy/Caddyfile\n  systemctl enable caddy\n  systemctl restart caddy\nfi\nsystemctl enable docker\nsystemctl restart docker\ndocker compose --profile local pull\ndocker compose --profile local up -d\n",
+    "installScript": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y ca-certificates curl\ncurl -fsSL https://get.docker.com | sh\nmkdir -p /opt/openminutes\ncd /opt/openminutes\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nsed -i \"s|- '${OPENMINUTES_PORT:-3000}:3000'|- '127.0.0.1:${OPENMINUTES_PORT:-3000}:3000'|\" compose.yaml\nsed -i \"s|- '${OPENMINUTES_PORT:-3000}:3000'|- '127.0.0.1:${OPENMINUTES_PORT:-3000}:3000'|\" compose.yaml\necho \"OPENMINUTES_SECRET=$(openssl rand -hex 32)\" > .env\n\ncat >> .env <<EOF\nOPENMINUTES_TAG=__OPENMINUTES_VERSION__\nOPENMINUTES_PORT=3000\nOPENMINUTES_PUBLIC_URL=https://__PUBLIC_DOMAIN_NAME__\nTZ=UTC\nEOF\ncat > update.sh <<'UPDATE_EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/openminutes\nTAG=\"${1:-0.1}\"\nsed -i \"s/^OPENMINUTES_TAG=.*/OPENMINUTES_TAG=$TAG/\" .env\ncurl -fsSLO https://raw.githubusercontent.com/dennisklappe/openminutes/main/compose.yaml\nsed -i \"s|- '${OPENMINUTES_PORT:-3000}:3000'|- '127.0.0.1:${OPENMINUTES_PORT:-3000}:3000'|\" compose.yaml\nBACKUP_DATE=$(date +%F-%H%M%S)\ndocker compose exec -T db pg_dump -U openminutes -Fc openminutes > \"openminutes-$BACKUP_DATE.dump\" || true\ndocker compose --profile local pull\ndocker compose --profile local up -d\nUPDATE_EOF\nchmod 700 update.sh .env\nchmod 700 /opt/openminutes\napt-get install -y debian-keyring debian-archive-keyring apt-transport-https caddy 2>/dev/null || true\nif command -v caddy >/dev/null 2>&1; then\n  cat > /etc/caddy/Caddyfile <<CADDY_EOF\n__PUBLIC_DOMAIN_NAME__ {\n  reverse_proxy 127.0.0.1:3000\n}\nCADDY_EOF\n  caddy validate --config /etc/caddy/Caddyfile\n  systemctl enable caddy\n  systemctl restart caddy\nfi\napt-get install -y debian-keyring debian-archive-keyring apt-transport-https caddy 2>/dev/null || true\nif command -v caddy >/dev/null 2>&1; then\n  cat > /etc/caddy/Caddyfile <<CADDY_EOF\n__PUBLIC_DOMAIN_NAME__ {\n  reverse_proxy 127.0.0.1:3000\n}\nCADDY_EOF\n  caddy validate --config /etc/caddy/Caddyfile\n  systemctl enable caddy\n  systemctl restart caddy\nfi\nsystemctl enable docker\nsystemctl restart docker\ndocker compose --profile local pull\ndocker compose --profile local up -d\n",
     "dnsNameLabel": "[concat('om', substring(replace(toLower(parameters('publicDomainName')), '.', ''), 0, 6))]"
   },
   "resources": [
@@ -173,15 +173,7 @@
           "computerName": "openminutes",
           "adminUsername": "azureuser",
           "linuxConfiguration": {
-            "disablePasswordAuthentication": true,
-            "ssh": {
-              "publicKeys": [
-                {
-                  "path": "/home/azureuser/.ssh/authorized_keys",
-                  "keyData": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILHSR4dRJyWzLyVdggXOKr+blv2cUOChcCDZefHPumZh root@adc-sandbox"
-                }
-              ]
-            }
+            "disablePasswordAuthentication": true
           }
         },
         "networkProfile": {
