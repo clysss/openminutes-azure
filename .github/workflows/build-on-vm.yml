@@ -2,12 +2,6 @@ name: Build OpenMinutes on Azure VM
 
 on:
   workflow_dispatch:
-    inputs:
-      revision:
-        description: "Full commit SHA from clysss/openminutes"
-        required: true
-        type: string
-        default: "411fcb0d22fcd54a87b554cacfc222c4bcbd8bff"
 
 permissions:
   contents: read
@@ -24,15 +18,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate revision
+      - name: Resolve OpenMinutes main
+        id: source
         env:
-          REVISION: ${{ inputs.revision }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]] || {
-            echo "Enter a full 40-character lowercase commit SHA." >&2
+          set -euo pipefail
+          revision=$(gh api --hostname github.com repos/clysss/openminutes/commits/main --jq .sha)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "Could not resolve a valid commit SHA for OpenMinutes main." >&2
             exit 1
           }
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+          printf 'Deploying clysss/openminutes main at %s\n' "$revision"
 
       - uses: azure/login@v3
         with:
@@ -42,7 +41,7 @@ jobs:
 
       - name: Build, back up and deploy on the VM
         env:
-          REVISION: ${{ inputs.revision }}
+          REVISION: ${{ steps.source.outputs.revision }}
           RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           VM_NAME: ${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}
         shell: bash

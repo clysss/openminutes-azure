@@ -62,15 +62,23 @@ echo "Downloading pinned source to $source_dir"
 curl -fsSL "https://github.com/clysss/openminutes/archive/$revision.tar.gz" |
   tar -xz --no-same-owner -C "$source_dir" --strip-components=1
 source_version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$source_dir/package.json")
-[[ "$source_version" == "$local_version" ]] || {
-  echo "Source version $source_version differs from running version $local_version; update via the normal action first." >&2
+[[ "$source_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+  echo "Source has an invalid version; refusing to deploy." >&2
   exit 1
 }
+echo "Current version: $local_version; source version: $source_version"
 
+running_services=$("${compose[@]}" --profile local ps --status running --services)
+services=(web worker bot)
 for service in web worker bot; do
   docker build --target "$service" --build-arg "OPENMINUTES_VERSION=$source_version" \
     -t "openminutes-local-$service:$revision" "$source_dir"
 done
+if grep -Fxq whisper <<< "$running_services"; then
+  docker build --build-arg "OPENMINUTES_VERSION=$source_version" \
+    -t "openminutes-local-whisper:$revision" "$source_dir/services/whisper"
+  services+=(whisper)
+fi
 
 mkdir -p backups
 backup_dir=$(mktemp -d "$PWD/backups/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
@@ -96,11 +104,20 @@ services:
   bot:
     image: openminutes-local-bot:$revision
 EOF
+if grep -Fxq whisper <<< "$running_services"; then
+  cat >> "$backup_dir/compose.local-build.yaml.new" <<EOF
+  whisper:
+    image: openminutes-local-whisper:$revision
+EOF
+fi
 deploy=("${compose[@]}" -f "$backup_dir/compose.local-build.yaml.new")
+if grep -Fxq whisper <<< "$running_services"; then
+  deploy+=(--profile local)
+fi
 echo "Restarting web, worker and bot. Backups: $backup_dir"
-"${deploy[@]}" up -d --no-deps --wait --wait-timeout 300 web worker bot
+"${deploy[@]}" up -d --no-deps --wait --wait-timeout 300 "${services[@]}"
 
-for service in web worker bot; do
+for service in "${services[@]}"; do
   container=$("${deploy[@]}" ps -q "$service")
   expected=$(docker image inspect --format '{{.Id}}' "openminutes-local-$service:$revision")
   actual=$(docker inspect --format '{{.Image}}' "$container")

@@ -26,20 +26,17 @@ class BuildOpenMinutesTest(unittest.TestCase):
         (self.root / "compose.yaml").write_text("original compose\n")
         (self.root / "compose.override.yaml").write_text("original override\n")
         self.archive = self.root / "source.tar.gz"
-        with tarfile.open(self.archive, "w:gz") as archive:
-            data = b'{"version":"0.5.2"}'
-            item = tarfile.TarInfo("openminutes/package.json")
-            item.size = len(data)
-            archive.addfile(item, io.BytesIO(data))
+        self.write_archive("0.5.2")
 
         self.command("curl", """#!/usr/bin/env python3
-import os, sys
+import os, pathlib, sys
 if any("github.com/" in arg for arg in sys.argv):
     sys.stdout.buffer.write(open(os.environ["SOURCE_ARCHIVE"], "rb").read())
 else:
     if os.environ.get("PROXY_DOWN") and any("https://" in arg for arg in sys.argv):
         sys.exit(1)
-    print('{"version":"%s"}' % os.environ.get("RETURN_VERSION", "0.5.2"))
+    version = "0.5.2" if pathlib.Path(os.environ["UP_FILE"]).exists() else os.environ.get("RETURN_VERSION", "0.5.2")
+    print('{"version":"%s"}' % version)
 """)
         self.command("docker", """#!/usr/bin/env python3
 import json, os, pathlib, sys
@@ -65,6 +62,8 @@ elif "run" in args:
     pathlib.Path(volume.removesuffix(":/backup"), "data.tgz").write_text("audio backup")
 elif "up" in args:
     pathlib.Path(os.environ["UP_FILE"]).touch()
+elif "ps" in args and "--services" in args:
+    print(os.environ.get("RUNNING_SERVICES", "web\\nworker\\nbot"))
 elif "ps" in args:
     print(args[-1])
 elif args[:2] == ["image", "inspect"]:
@@ -89,6 +88,13 @@ elif args[:1] == ["inspect"]:
         path = self.bin / name
         path.write_text(content)
         path.chmod(0o755)
+
+    def write_archive(self, version):
+        with tarfile.open(self.archive, "w:gz") as archive:
+            data = json.dumps({"version": version}).encode()
+            item = tarfile.TarInfo("openminutes/package.json")
+            item.size = len(data)
+            archive.addfile(item, io.BytesIO(data))
 
     def run_build(self, revision=REVISION, **env):
         return subprocess.run(
@@ -116,12 +122,23 @@ elif args[:1] == ["inspect"]:
         self.assertIn("-f compose.override.yaml", commands)
         self.assertIn("exec -T web node", commands)
 
-    def test_refuses_bad_revision_or_wrong_version_before_building(self):
+    def test_refuses_bad_revision_or_invalid_source_version_before_building(self):
         self.assertNotEqual(self.run_build("main").returncode, 0)
-        result = self.run_build(RETURN_VERSION="0.4.0")
+        self.write_archive("invalid")
+        result = self.run_build()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("differs from running version", result.stderr)
+        self.assertIn("invalid version", result.stderr)
         self.assertNotIn("build --target", (self.root / "docker.log").read_text())
+
+    def test_allows_version_updates_and_rebuilds_running_local_whisper(self):
+        result = self.run_build(RETURN_VERSION="0.4.0", RUNNING_SERVICES="web\nworker\nbot\nwhisper")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Current version: 0.4.0; source version: 0.5.2", result.stdout)
+        overlay = (self.root / "compose.local-build.yaml").read_text()
+        self.assertIn(f"openminutes-local-whisper:{REVISION}", overlay)
+        commands = (self.root / "docker.log").read_text()
+        self.assertIn("services/whisper", commands)
+        self.assertIn("--profile local up -d --no-deps --wait --wait-timeout 300 web worker bot whisper", commands)
 
     def test_build_or_backup_failure_never_restarts(self):
         for failure in ("FAIL_BUILD", "FAIL_DUMP"):
@@ -175,6 +192,23 @@ elif args[:1] == ["inspect"]:
                 text=True, capture_output=True,
             )
             self.assertEqual(syntax.returncode, 0, syntax.stderr)
+
+    def test_manual_workflow_resolves_main_and_rejects_bad_sha(self):
+        self.command("gh", '#!/bin/sh\nprintf "%s\\n" "$MAIN_SHA"\n')
+        workflow = (ROOT / ".github/workflows/build-on-vm.yml").read_text()
+        self.assertIn("workflow_dispatch:", workflow)
+        step = workflow.split("      - name: Resolve OpenMinutes main\n", 1)[1]
+        command = textwrap.dedent(step.split("        run: |\n", 1)[1].split(
+            "\n      - uses: azure/login", 1
+        )[0])
+        output = self.root / "github-output"
+        for value, expected in [(REVISION, 0), ("main", 1)]:
+            result = subprocess.run(
+                ["bash", "-c", command], cwd=ROOT, text=True, capture_output=True,
+                env={**self.env, "MAIN_SHA": value, "GITHUB_OUTPUT": str(output)},
+            )
+            self.assertEqual(result.returncode, expected, result.stderr)
+        self.assertEqual(output.read_text(), f"revision={REVISION}\n")
 
 
 if __name__ == "__main__":
