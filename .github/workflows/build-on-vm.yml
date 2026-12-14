@@ -1,0 +1,73 @@
+name: Build OpenMinutes on Azure VM
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: openminutes-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve OpenMinutes main
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(gh api --hostname github.com repos/clysss/openminutes/commits/main --jq .sha)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "Could not resolve a valid commit SHA for OpenMinutes main." >&2
+            exit 1
+          }
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+          printf 'Deploying clysss/openminutes main at %s\n' "$revision"
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build, back up and deploy on the VM
+        env:
+          REVISION: ${{ steps.source.outputs.revision }}
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM_NAME: ${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RESOURCE_GROUP"
+          {
+            printf '%s\n' 'set -e' 'cd /opt/openminutes' \
+              'script=$(mktemp)' 'trap '\''rm -f -- "$script"'\'' EXIT' \
+              'cat > "$script" <<'\''OPENMINUTES_SCRIPT'\'
+            cat scripts/build-openminutes.sh
+            printf '\nOPENMINUTES_SCRIPT\nbash "$script" '\''%s'\'' </dev/null\n' "$REVISION"
+          } > "$RUNNER_TEMP/openminutes-build-command.sh"
+          result=$(az vm run-command invoke \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts @"$RUNNER_TEMP/openminutes-build-command.sh" \
+            --output json)
+          printf '%s\n' "$result" | jq -r '.value[].message'
+          printf '%s\n' "$result" | jq -e \
+            '[.value[] | if .code == "ProvisioningState/succeeded" then
+              (.message | split("[stdout]\n")[1] // "" | split("\n[stderr]")[0])
+              elif .code == "ComponentStatus/StdOut/succeeded" then .message
+              else "" end | split("\n")[] | select(. == "OPENMINUTES_BUILD_DEPLOYED")] | length == 1' \
+            >/dev/null || {
+              echo "The VM did not confirm a successful deployment; inspect the output above." >&2
+              exit 1
+            }

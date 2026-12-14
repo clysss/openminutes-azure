@@ -81,6 +81,34 @@ consultez la [procédure officielle de restauration](https://github.com/denniskl
 Une migration ne peut pas être annulée simplement en revenant à une ancienne
 version. L'action ne restaure pas automatiquement les données.
 
+### Construire une révision du fork sur la VM
+
+L'action manuelle **Build OpenMinutes on Azure VM** prend le dernier commit de
+la branche `main` de `clysss/openminutes` à chaque lancement et construit les
+images web, worker et bot sur la VM existante. Si Whisper local est actif, elle
+le construit et le redémarre aussi. Le commit est figé pour toute la durée du
+déploiement. L'action utilise les mêmes secrets, variables et environnement
+`production` que l'action de mise à jour. Elle ne s'exécute pas automatiquement
+à chaque nouveau commit. Le dépôt source doit rester public.
+
+Prévoyez du temps, de l'espace disque et de la mémoire pour la compilation sur
+la VM. Le redémarrage du bot et du worker peut interrompre les réunions et
+traitements en cours : lancez l'action pendant une période de maintenance.
+Elle construit les images avant de redémarrer, sauvegarde la base, le volume et
+`.env` sous `/opt/openminutes/backups`, puis vérifie les images, Caddy et la
+connexion interne au navigateur du bot. Elle ne modifie pas les fichiers
+Compose existants ni `.env`. Les sources extraites restent temporairement sous
+`/tmp/openminutes-source.*`.
+
+L'action enregistre la configuration utilisée dans
+`/opt/openminutes/compose.local-build.yaml`. Une exécution ultérieure de
+**Update OpenMinutes containers** revient aux images officielles et peut retirer
+les modifications du fork ; relancez la construction du fork après une mise à
+jour compatible. Les migrations peuvent rendre impossible un retour en arrière
+sans restauration. Ne publiez pas le port interne `3001` du bot. En cas
+d'échec après le redémarrage, consultez les journaux et la sauvegarde indiquée ;
+aucune restauration automatique n'est effectuée.
+
 ## Configuration GitHub Actions depuis Codespaces
 
 Depuis une instance GitHub Codespaces du dépôt:
