@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enregistreur audio d'onglet</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="recorder.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Enregistrer le son d'un onglet</h1>
+    <p>Enregistrez une conversation ou le son d'un site, directement dans Chrome.</p>
+
+    <ol>
+      <li>Ouvrez la réunion ou le site dans un autre onglet Chrome.</li>
+      <li>Cliquez sur <strong>Choisir l'onglet et enregistrer</strong>.</li>
+      <li>Dans la fenêtre de Chrome, choisissez <strong>Onglet Chrome</strong>, sélectionnez l'onglet voulu et vérifiez que <strong>Partager également l'audio de l'onglet</strong> est activé.</li>
+      <li>Arrêtez l'enregistrement, puis téléchargez le fichier.</li>
+    </ol>
+
+    <label class="microphone">
+      <input type="checkbox" id="microphone">
+      Ajouter mon microphone (pour enregistrer aussi ma voix)
+    </label>
+    <p class="note">Pour une réunion, informez les participants et obtenez leur accord avant d'enregistrer.</p>
+
+    <div class="actions">
+      <button id="start" type="button">Choisir l'onglet et enregistrer</button>
+      <button id="stop" type="button" disabled>Arrêter</button>
+    </div>
+    <p id="status" role="status" aria-live="polite">Prêt à enregistrer.</p>
+    <section id="monitor" class="monitor" aria-label="Suivi de l'enregistrement" hidden>
+      <p>Durée : <strong id="elapsed">00:00:00</strong></p>
+      <label for="tab-level">Son de l'onglet</label>
+      <meter id="tab-level" min="0" max="100" value="0">0</meter>
+      <div id="microphone-monitor" hidden>
+        <label for="microphone-level">Microphone</label>
+        <meter id="microphone-level" min="0" max="100" value="0">0</meter>
+      </div>
+      <p class="note">Les barres bougent lorsque du son est détecté.</p>
+    </section>
+    <a id="download" hidden>Télécharger le dernier enregistrement</a>
+    <p class="note">Un seul onglet à la fois. Gardez cette page ouverte pendant l'enregistrement. Le son reste sur cet appareil et n'est pas envoyé à un serveur. Le fichier est conservé en mémoire jusqu'au téléchargement : évitez les enregistrements très longs.</p>
+  </main>
+</body>
+</html>
