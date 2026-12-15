@@ -13,6 +13,7 @@ const save = document.querySelector("#save");
 const progressIndicator = document.querySelector("#progress-indicator");
 const progressBar = document.querySelector("#transcription-progress");
 const progressPercent = document.querySelector("#progress-percent");
+progressBar.max = 100;
 
 let selectedFile = null;
 let audioUrl = null;

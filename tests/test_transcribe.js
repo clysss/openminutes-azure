@@ -24,6 +24,7 @@ function createPage() {
   }
   elements.model.value = "Xenova/whisper-tiny";
   elements.language.value = "french";
+  elements["transcription-progress"].max = 1;
   const workers = [];
   let downloadName;
   let decodeResolve;
@@ -76,6 +77,7 @@ test("transcribes a selected file and preserves transcript name when selecting a
   const page = createPage();
   page.select("meeting.webm");
   await page.elements.transcribe.click();
+  assert.equal(page.elements["transcription-progress"].max, 100);
   assert.equal(page.workers[0].data.model, "Xenova/whisper-tiny");
   assert.equal(page.workers[0].data.language, "french");
   assert.equal(page.elements.cancel.disabled, false);
