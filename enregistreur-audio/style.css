@@ -110,17 +110,6 @@ button:disabled {
   border-radius: 5px;
 }
 
-.record-icon {
-  color: white;
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-
-#start[data-recording="true"] .record-icon {
-  display: none;
-}
-
 #start[data-recording="true"] .stop-icon {
   display: block;
 }
