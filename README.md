@@ -1,161 +1,156 @@
-# OpenMinutes sur Azure
+# OpenMinutes on Azure
 
-Ce dépôt déploie OpenMinutes avec Docker Compose sur une seule VM Azure Ubuntu.
+This repository deploys OpenMinutes with Docker Compose on a single Azure Ubuntu VM.
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fclysss%2Fopenminutes-azure%2Fmain%2Fazuredeploy.json)
 
-Le déploiement utilise le `compose.yaml` officiel d'OpenMinutes:
+The deployment uses the official OpenMinutes `compose.yaml`:
 
 - PostgreSQL;
 - web;
 - worker;
 - bot;
-- Whisper optionnel via le profil local.
+- optional Whisper through the local profile.
 
-## Bonus indépendant : enregistreur audio
+## Independent bonus: audio recorder
 
-[Ouvrir l'enregistreur audio dans Chrome](https://clysss.github.io/openminutes-azure/)
+[Open the audio recorder in Chrome](https://clysss.github.io/openminutes-azure/)
 
-Cet outil est **totalement indépendant d'OpenMinutes et de son déploiement
-Azure**. Il enregistre localement le son d'un onglet Chrome, avec microphone
-facultatif, sans serveur applicatif.
+This tool is **entirely independent of OpenMinutes and its Azure deployment**.
+It records Chrome tab audio locally, with an optional microphone and no
+application server. Use the large red button above the instructions to choose
+a tab and start recording; click the same button with a white square to stop.
 
-Le lien sera disponible après activation de GitHub Pages et publication depuis
-`main`. Le [guide de l'enregistreur](enregistreur-audio/README.md) décrit cette
-activation ainsi que l'utilisation locale.
+The [recorder guide](enregistreur-audio/README.md) explains how to use it
+locally and configure GitHub Pages hosting.
 
-## Paramètres Azure
+## Azure parameters
 
-- **Open Minutes Version**: `0.1` pour suivre les patches de cette branche, ou une version exacte comme `0.1.3`. Évitez `latest`.
-- **Public Domain Name**: nom DNS complet que vous contrôlez. Caddy configure automatiquement HTTPS.
-- **Vm Size**: `Standard_B2s` est recommandé pour démarrer; il fournit 2 vCPU et 4 Go de RAM.
-- **Location**: région Azure du déploiement.
+- **Open Minutes Version**: `0.1` to follow patches on that release branch, or an exact version such as `0.1.3`. Avoid `latest`.
+- **Public Domain Name**: a fully qualified domain name you control. Caddy configures HTTPS automatically.
+- **Vm Size**: `Standard_B2s` is recommended to get started; it provides 2 vCPUs and 4 GB of RAM.
+- **Location**: the Azure region for the deployment.
 
-`OPENMINUTES_SECRET` est généré automatiquement sur la VM avec:
+`OPENMINUTES_SECRET` is generated automatically on the VM with:
 
 ```bash
 echo "OPENMINUTES_SECRET=$(openssl rand -hex 32)" > .env
 ```
 
-Le mot de passe PostgreSQL reste à sa valeur par défaut du `compose.yaml` officiel. Il n'est pas demandé au portail.
+The PostgreSQL password retains its default value from the official `compose.yaml`. The portal does not ask for it.
 
-## Accès à OpenMinutes
+## Accessing OpenMinutes
 
-Après le déploiement, ouvrez **openMinutesUrl** dans **Outputs** du déploiement Azure.
+After deployment, open **openMinutesUrl** in the Azure deployment's **Outputs**.
 
-L'URL HTTPS utilise le **Public Domain Name** saisi:
-
-```text
-https://<nom-de-domaine-complet>/
-```
-
-Caddy est installé sur la VM en dehors de Docker Compose. Il écoute sur les ports `80` et `443` et reverse-proxy vers `127.0.0.1:3000`.
-
-Les ports `80` et `443` sont ouverts automatiquement par le modèle Azure.
-
-Les callbacks OAuth sont:
+The HTTPS URL uses the **Public Domain Name** you entered:
 
 ```text
-https://<nom-de-domaine-complet>/api/oauth/google/callback
-https://<nom-de-domaine-complet>/api/oauth/microsoft/callback
+https://<fully-qualified-domain-name>/
 ```
 
-## Post-déploiement
+Caddy is installed on the VM outside Docker Compose. It listens on ports `80` and `443` and reverse-proxies to `127.0.0.1:3000`.
 
-1. Ouvrez Azure Portal.
-2. Dans le groupe de ressources, ouvrez la VM **openminutes-vm**, puis son IP publique pour relever l'adresse IPv4.
-3. Après le déploiement, créez un enregistrement DNS `A` pour le domaine complet saisi.
-4. Pointez ce DNS vers l'adresse IPv4 publique relevée.
-5. Attendez la propagation DNS puis ouvrez `https://<nom-de-domaine-complet>/`.
+The Azure template opens ports `80` and `443` automatically.
 
-## Mise à jour
+The OAuth callbacks are:
 
-Dans GitHub Actions, lancez manuellement **Update OpenMinutes containers** avec
-une version numérique (`0.5.2`) ou une branche de version (`0.5`). Consultez les
-notes de version avant de changer de branche mineure. Il n'y a pas de mise à
-jour automatique.
+```text
+https://<fully-qualified-domain-name>/api/oauth/google/callback
+https://<fully-qualified-domain-name>/api/oauth/microsoft/callback
+```
 
-L'action sauvegarde la base PostgreSQL, le volume de données et `.env` dans un
-répertoire privé sous `/opt/openminutes/backups` sur la VM, puis met à jour
-`OPENMINUTES_TAG`, télécharge les images et redémarre les conteneurs en
-attendant leur disponibilité. Elle vérifie que Caddy est actif et que l'URL
-HTTPS répond avant la mise à jour ; ensuite, elle vérifie la version à la fois
-en local et à travers Caddy. Elle conserve le fichier Compose existant et ne reconfigure ni
-Caddy ni les ressources réseau. L'URL `OPENMINUTES_PUBLIC_URL` doit utiliser
-HTTPS sur le port 443 et disposer d'un certificat valide. Azure Run Command peut
-installer ou utiliser une extension de la VM.
+## After deployment
 
-Conservez aussi une copie des sauvegardes **hors de la VM**, en protégeant
-`.env` : `OPENMINUTES_SECRET` est nécessaire pour déchiffrer les secrets.
-Les sauvegardes sont prises pendant que l'application fonctionne ; elles ne
-constituent pas un instantané coordonné. En cas d'échec après une migration,
-consultez la [procédure officielle de restauration](https://github.com/dennisklappe/openminutes/blob/main/docs/upgrading.md#back-up-first).
-Une migration ne peut pas être annulée simplement en revenant à une ancienne
-version. L'action ne restaure pas automatiquement les données.
+1. Open Azure Portal.
+2. In the resource group, open the **openminutes-vm** VM, then its public IP resource to find the IPv4 address.
+3. After deployment, create a DNS `A` record for the fully qualified domain name you entered.
+4. Point the record to the public IPv4 address.
+5. Wait for DNS propagation, then open `https://<fully-qualified-domain-name>/`.
 
-### Construire une révision du fork sur la VM
+## Updating
 
-L'action manuelle **Build OpenMinutes on Azure VM** prend le dernier commit de
-la branche `main` de `clysss/openminutes` à chaque lancement et construit les
-images web, worker et bot sur la VM existante. Si Whisper local est actif, elle
-le construit et le redémarre aussi. Le commit est figé pour toute la durée du
-déploiement. L'action utilise les mêmes secrets, variables et environnement
-`production` que l'action de mise à jour. Elle ne s'exécute pas automatiquement
-à chaque nouveau commit. Le dépôt source doit rester public.
+In GitHub Actions, manually run **Update OpenMinutes containers** with a
+numeric version (`0.5.2`) or a release branch (`0.5`). Read the release notes
+before switching minor release branches. Updates are not automatic.
 
-Prévoyez du temps, de l'espace disque et de la mémoire pour la compilation sur
-la VM. Le redémarrage du bot et du worker peut interrompre les réunions et
-traitements en cours : lancez l'action pendant une période de maintenance.
-Elle construit les images avant de redémarrer, sauvegarde la base, le volume et
-`.env` sous `/opt/openminutes/backups`, puis vérifie les images, Caddy et la
-connexion interne au navigateur du bot. Elle ne modifie pas les fichiers
-Compose existants ni `.env`. Les sources extraites restent temporairement sous
-`/tmp/openminutes-source.*`.
+The workflow backs up PostgreSQL, the data volume, and `.env` to a private
+directory under `/opt/openminutes/backups` on the VM. It then updates
+`OPENMINUTES_TAG`, pulls the images, restarts the containers, and waits for
+them to become available. Before updating, it checks that Caddy is active and
+the HTTPS URL responds; afterward, it verifies the version both locally and
+through Caddy. It preserves the existing Compose file and does not reconfigure
+Caddy or network resources. `OPENMINUTES_PUBLIC_URL` must use HTTPS on port 443
+with a valid certificate. Azure Run Command may install or use a VM extension.
 
-L'action enregistre la configuration utilisée dans
-`/opt/openminutes/compose.local-build.yaml`. Une exécution ultérieure de
-**Update OpenMinutes containers** revient aux images officielles et peut retirer
-les modifications du fork ; relancez la construction du fork après une mise à
-jour compatible. Les migrations peuvent rendre impossible un retour en arrière
-sans restauration. Ne publiez pas le port interne `3001` du bot. En cas
-d'échec après le redémarrage, consultez les journaux et la sauvegarde indiquée ;
-aucune restauration automatique n'est effectuée.
+Keep a copy of the backups **outside the VM** as well, and protect `.env`:
+`OPENMINUTES_SECRET` is required to decrypt secrets. Backups are taken while
+the application is running; they are not a coordinated snapshot. If an update
+fails after a migration, consult the
+[official restore procedure](https://github.com/dennisklappe/openminutes/blob/main/docs/upgrading.md#back-up-first).
+Simply reverting to an older version does not undo a migration. The workflow
+does not restore data automatically.
 
-## Configuration GitHub Actions depuis Codespaces
+### Building a fork revision on the VM
 
-Depuis une instance GitHub Codespaces du dépôt:
+Each manual run of **Build OpenMinutes on Azure VM** takes the latest commit
+on `main` in `clysss/openminutes` and builds the web, worker, and bot images on
+the existing VM. If local Whisper is active, it is also built and restarted.
+The commit is pinned for the duration of the deployment. This workflow uses
+the same secrets, variables, and `production` environment as the update
+workflow. It does not run automatically for each new commit. The source
+repository must remain public.
+
+Allow enough time, disk space, and memory for compilation on the VM. Restarting
+the bot and worker may interrupt ongoing meetings and processing: run this
+workflow during a maintenance window. It builds the images before restarting,
+backs up the database, volume, and `.env` under `/opt/openminutes/backups`, then
+checks the images, Caddy, and the internal connection to the bot's browser.
+It does not modify existing Compose files or `.env`. Extracted sources remain
+temporarily under `/tmp/openminutes-source.*`.
+
+The workflow saves its configuration in
+`/opt/openminutes/compose.local-build.yaml`. A later run of
+**Update OpenMinutes containers** switches back to official images and may
+remove fork changes; rebuild the fork after a compatible update. Migrations
+may prevent rollback without a restore. Do not expose the bot's internal port
+`3001`. If a failure occurs after restarting, inspect the logs and the indicated
+backup; no automatic restore is performed.
+
+## Configuring GitHub Actions from Codespaces
+
+From a GitHub Codespaces instance for this repository:
 
 ```bash
 bash scripts/configure-github-action.sh
 ```
 
-Le script configure les variables et secrets nécessaires aux actions Azure.
-Il crée ou réutilise une application Entra, configure la fédération OIDC et
-attribue le rôle **Contributor au groupe de ressources** et **Reader à la
-souscription** pour faciliter sa découverte par Azure Login. Reader permet de
-lire les ressources de la souscription sans les modifier ; Contributor permet
-aussi de modifier les ressources réseau du groupe, même si l'action de mise à
-jour ne le fait pas. Il faut donc des droits suffisants sur Entra, la
-souscription et le dépôt GitHub.
-L'environnement GitHub `production` doit exister ; les secrets ou variables
-Azure définis à ce niveau doivent être supprimés avant d'exécuter le script,
-car ils priment sur les valeurs du dépôt.
+The script configures the variables and secrets required by the Azure workflows.
+It creates or reuses an Entra application, configures OIDC federation, and
+assigns **Contributor on the resource group** and **Reader on the subscription**
+to help Azure Login discover the subscription. Reader allows reading
+subscription resources without modifying them; Contributor also allows
+modifying the group's network resources, even though the update workflow does
+not do so. You therefore need sufficient permissions in Entra, the subscription,
+and the GitHub repository.
+The GitHub `production` environment must exist; remove any Azure secrets or
+variables defined at that level before running the script, because they
+override repository-level values.
 
-Pour contrôler les changements prévus sans modifier Azure ni GitHub :
+To inspect planned changes without modifying Azure or GitHub:
 
 ```bash
 bash scripts/configure-github-action.sh --dry-run
 ```
 
-Le script peut demander une authentification interactive et sélectionner
-localement une souscription Azure. Utilisez `--subscription-id` et, si plusieurs
-applications portent le même nom, `--client-id` pour choisir explicitement.
-La vérification effective de la connexion OIDC nécessite ensuite une exécution
-GitHub Actions.
+The script may request interactive authentication and select an Azure
+subscription locally. Use `--subscription-id` and, if multiple applications
+share the same name, `--client-id` to select explicitly. Verifying the OIDC
+connection requires a subsequent GitHub Actions run.
 
 ## Sources
 
 - OpenMinutes: https://github.com/dennisklappe/openminutes
 - Installation: https://openminut.es/docs/getting-started
-- Dimensionnement: https://openminut.es/docs/sizing
-- Mise à jour: https://openminut.es/docs/upgrading
+- Sizing: https://openminut.es/docs/sizing
+- Upgrading: https://openminut.es/docs/upgrading

@@ -43,6 +43,26 @@ test("elapsed time includes minutes and hours", () => {
   assert.equal(formatElapsed(10 * 3600000 + 2000), "10:00:02");
 });
 
+test("record control switches its icon state and accessible action", () => {
+  const button = {
+    dataset: {},
+    addEventListener() {},
+    setAttribute(name, value) { this[name] = value; },
+  };
+  const controlContext = vm.createContext({
+    document: { querySelector: () => button },
+    window: { addEventListener() {} },
+    navigator: { userAgent: "Chrome/143.0.0.0" },
+  });
+  vm.runInContext(script, controlContext);
+  vm.runInContext("setRecordingControl(true)", controlContext);
+  assert.equal(button.dataset.recording, "true");
+  assert.equal(button["aria-label"], "Stop recording");
+  vm.runInContext("setRecordingControl(false)", controlContext);
+  assert.equal(button.dataset.recording, "false");
+  assert.equal(button["aria-label"], "Choose a tab and start recording");
+});
+
 test("each level meter reflects its own source and returns to zero on silence", () => {
   const audioContext = {
     createAnalyser() {

@@ -1,53 +1,55 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Enregistreur audio d'onglet</title>
+  <title>Tab Audio Recorder</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script src="recorder.js" defer></script>
 </head>
 <body>
   <main>
-    <h1>Enregistrer le son d'un onglet</h1>
+    <h1>Record audio from a tab</h1>
     <p id="browser-warning" class="browser-warning" role="alert" hidden>
-      <strong>Navigateur non compatible.</strong> Cette page nécessite un navigateur
-      Chromium sur ordinateur, par exemple Google Chrome ou Microsoft Edge.
-      Ouvrez la réunion et cette page dans ce navigateur pour enregistrer le son de l'onglet.
+      <strong>Unsupported browser.</strong> This page requires a desktop
+      Chromium browser, such as Google Chrome or Microsoft Edge.
+      Open both your meeting and this page in that browser to record tab audio.
     </p>
-    <p>Enregistrez une conversation ou le son d'un site, directement dans Chrome.</p>
-
-    <ol>
-      <li>Ouvrez la réunion ou le site dans un autre onglet Chrome.</li>
-      <li>Cliquez sur <strong>Choisir l'onglet et enregistrer</strong>.</li>
-      <li>Dans la fenêtre de Chrome, choisissez <strong>Onglet Chrome</strong>, sélectionnez l'onglet voulu et vérifiez que <strong>Partager également l'audio de l'onglet</strong> est activé.</li>
-      <li>Arrêtez l'enregistrement, puis téléchargez le fichier.</li>
-    </ol>
+    <p>Record a conversation or website audio directly in Chrome.</p>
 
     <label class="microphone">
       <input type="checkbox" id="microphone">
-      Ajouter mon microphone (pour enregistrer aussi ma voix)
+      Include my microphone (to record my voice too)
     </label>
-    <p class="note">Pour une réunion, informez les participants et obtenez leur accord avant d'enregistrer.</p>
+    <p class="note">Before recording a meeting, inform the participants and obtain their consent.</p>
 
     <div class="actions">
-      <button id="start" type="button">Choisir l'onglet et enregistrer</button>
-      <button id="stop" type="button" disabled>Arrêter</button>
+      <button id="start" type="button" aria-label="Choose a tab and start recording" title="Choose a tab and start recording">
+        <span class="stop-icon" aria-hidden="true"></span>
+      </button>
     </div>
-    <p id="status" role="status" aria-live="polite">Prêt à enregistrer.</p>
-    <section id="monitor" class="monitor" aria-label="Suivi de l'enregistrement" hidden>
-      <p>Durée : <strong id="elapsed">00:00:00</strong></p>
-      <label for="tab-level">Son de l'onglet</label>
+    <p id="status" role="status" aria-live="polite">Ready to record.</p>
+    <section id="monitor" class="monitor" aria-label="Recording monitor" hidden>
+      <p>Elapsed time: <strong id="elapsed">00:00:00</strong></p>
+      <label for="tab-level">Tab audio</label>
       <meter id="tab-level" min="0" max="100" value="0">0</meter>
       <div id="microphone-monitor" hidden>
         <label for="microphone-level">Microphone</label>
         <meter id="microphone-level" min="0" max="100" value="0">0</meter>
       </div>
-      <p class="note">Les barres bougent lorsque du son est détecté.</p>
+      <p class="note">The bars move when audio is detected.</p>
     </section>
-    <a id="download" hidden>Télécharger le dernier enregistrement</a>
-    <p class="note">Un seul onglet à la fois. Gardez cette page ouverte pendant l'enregistrement. Le son reste sur cet appareil et n'est pas envoyé à un serveur. Le fichier est conservé en mémoire jusqu'au téléchargement : évitez les enregistrements très longs.</p>
+    <a id="download" hidden>Download the latest recording</a>
+
+    <ol>
+      <li>Open your meeting or website in another Chrome tab.</li>
+      <li>Click the <strong>red record button</strong> above.</li>
+      <li>In Chrome's sharing dialog, choose <strong>Chrome Tab</strong>, select the tab, and enable <strong>Also share tab audio</strong>.</li>
+      <li>Click the <strong>white square in the red button</strong> to stop, then download your recording.</li>
+    </ol>
+
+    <p class="note">One tab at a time. Keep this page open while recording. Audio stays on this device and is not sent to a server. The recording is held in memory until downloaded: avoid very long recordings.</p>
   </main>
 </body>
 </html>

@@ -1,64 +1,54 @@
-# Bonus indépendant : enregistrer le son d'un onglet Chrome
+# Independent bonus: Chrome tab audio recorder
 
-Cette page enregistre localement le son d'un onglet Chrome, éventuellement
-avec votre microphone, dans un fichier WebM. Elle ne transmet pas l'audio à
-un serveur. Informez les participants et obtenez leur accord avant d'enregistrer
-une conversation.
+Record a Chrome tab's audio locally as a WebM file, optionally including your
+microphone. Audio is not sent to a server. Inform participants and obtain their
+consent before recording a conversation.
 
-Cet outil est totalement indépendant d'OpenMinutes et de son déploiement Azure.
+This tool is entirely independent of OpenMinutes and its Azure deployment.
 
-Utilisez Chrome ou Edge sur ordinateur. Un avertissement visible apparaît dans
-les autres navigateurs, notamment Firefox et Safari, qui ne permettent pas cette
-capture audio d'onglet. La détection du navigateur est indicative ; les
-autorisations de partage restent nécessaires.
+Use Chrome or Edge on a desktop computer. A prominent warning appears in other
+browsers, including Firefox and Safari, which do not support this tab audio
+capture. Browser detection is indicative; sharing permissions are still required.
 
-## Utilisation en ligne
+## Use online
 
-Ouvrez **<https://clysss.github.io/openminutes-azure/>** dans Chrome, puis
-suivez les instructions affichées. Aucune installation ni connexion à
-OpenMinutes n'est nécessaire.
+Open **<https://clysss.github.io/openminutes-azure/>** in Chrome and follow the
+instructions. No installation or OpenMinutes account is needed.
 
-Le lien sera disponible après activation de GitHub Pages et publication du
-workflow sur `main`. Dans les paramètres du dépôt, allez dans **Settings >
-Pages**, puis choisissez **GitHub Actions** comme source. Après la fusion sur
-`main`, le workflow **Publish audio recorder** publie automatiquement les
-fichiers du dossier `enregistreur-audio`. Il peut aussi être lancé manuellement
-depuis l'onglet **Actions** sur `main`.
+To enable hosting, select **Settings > Pages > Source: GitHub Actions** in the
+repository. The **Publish audio recorder** workflow publishes the
+`enregistreur-audio` directory when its files change on `main`. It can also be
+started manually from **Actions**, using `main`.
 
-## Utilisation sur votre ordinateur
+## Run locally
 
-1. Téléchargez ce dossier sur votre ordinateur et ouvrez un terminal dans ce dossier.
-2. Lancez `python3 -m http.server 8000` (sous Windows : `py -m http.server 8000`).
-3. Dans Chrome **sur ce même ordinateur**, ouvrez <http://localhost:8000/>.
-4. Ouvrez la réunion ou le site dans un autre onglet Chrome.
-5. Pour enregistrer votre propre voix aussi, cochez « Ajouter mon microphone ».
-6. Cliquez sur « Choisir l'onglet et enregistrer ». Dans la fenêtre Chrome,
-   sélectionnez « Onglet Chrome », puis l'onglet voulu. Activez le partage de
-   l'audio de l'onglet avant de cliquer sur « Partager ». Si demandé, autorisez
-   le microphone.
-7. Cliquez sur « Arrêter », puis sur « Télécharger l'enregistrement ». Le
-   fichier est lisible dans Chrome et dans les lecteurs compatibles WebM.
+1. Download this directory and open a terminal in it.
+2. Run `python3 -m http.server 8000` (Windows: `py -m http.server 8000`).
+3. Open <http://localhost:8000/> in Chrome **on the same computer**.
+4. Open your meeting or website in another Chrome tab.
+5. To include your voice, select **Include my microphone** before recording.
+6. Click the large **red record button** above the instructions. In Chrome's
+   sharing dialog, select **Chrome Tab**, choose your tab, enable **Also share
+   tab audio**, then click **Share**. Allow microphone access if requested.
+7. The same red button now contains a **white square**. Click it to stop, then
+   select **Download the latest recording**. Play the WebM file in Chrome or
+   another compatible player.
 
-Pendant l'enregistrement, le chronomètre indique la durée écoulée. Les barres
-indiquent le niveau du son de l'onglet et, si activé, celui du microphone.
-Parlez ou lancez du son pour vérifier que la barre correspondante bouge.
-L'onglet porte une icône en forme de gros rond rouge. Son titre affiche
-`REC` et la durée pendant l'enregistrement, puis revient au titre habituel à
-l'arrêt ou en cas d'erreur.
+During recording, the timer shows elapsed time. Separate bars show tab audio
+and microphone levels (if enabled). Speak or play audio to check that the
+corresponding bar moves. The browser tab has a large red circle icon, and its
+title shows `REC` and elapsed time while recording. The normal title returns
+when recording stops or an error occurs.
 
-Gardez la page ouverte pendant l'enregistrement et téléchargez le fichier
-avant de la fermer. Un seul onglet peut être enregistré à la fois : Chrome
-demande une nouvelle autorisation à chaque enregistrement. Si vous arrêtez le
-partage depuis Chrome, l'enregistrement s'arrête également. Le fichier est
-conservé en mémoire jusqu'au téléchargement : évitez les enregistrements très
-longs.
+Keep the page open while recording and download the file before closing it.
+Only one tab can be recorded at a time; Chrome requires permission for each
+recording. Stopping sharing in Chrome also stops the recording. The recording
+is held in memory until downloaded: avoid very long recordings.
 
-Pour héberger la page, publiez les fichiers `index.html`, `style.css`,
-`recorder.js` et `favicon.svg` sur un serveur HTTPS. L'accès par `localhost` est aussi
-autorisé ; une adresse HTTP distante ne permet pas la capture. Aucun service
-serveur particulier n'est nécessaire.
+To host elsewhere, publish `index.html`, `style.css`, `recorder.js`, and
+`favicon.svg` on an HTTPS server. `localhost` also works; remote HTTP addresses
+do not allow capture. No application server is needed.
 
-Si aucun son n'est enregistré, vérifiez que vous avez choisi un **onglet
-Chrome** et activé le partage de son. L'option microphone est nécessaire pour
-capturer votre propre voix, qui ne fait généralement pas partie du son de la
-réunion. Pour éviter l'écho, utilisez de préférence un casque.
+If no audio is captured, check that you selected a **Chrome Tab** and enabled
+tab audio sharing. Enable the microphone to capture your voice, which is not
+usually part of the meeting's tab audio. Headphones are recommended to avoid echo.
