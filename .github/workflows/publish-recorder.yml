@@ -1,4 +1,4 @@
-name: Publish audio recorder
+name: zz Publish audio recorder static files to github
 
 on:
   push:
