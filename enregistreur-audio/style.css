@@ -80,16 +80,17 @@ button:disabled {
 #start {
   display: grid;
   place-items: center;
-  width: 96px;
-  height: 96px;
+  width: 112px;
+  height: 112px;
   padding: 0;
-  border: 3px solid #991b1b;
+  box-sizing: border-box;
+  border: 7px solid #e5e9f0;
   border-radius: 50%;
-  background: #dc2626;
+  background: radial-gradient(circle at 35% 22%, #ff7474 0%, #ef3434 36%, #d51f32 65%, #a90f23 100%);
 }
 
 #start:hover:not(:disabled) {
-  background: #b91c1c;
+  background: radial-gradient(circle at 35% 22%, #ff6060 0%, #dc2626 36%, #bd1b2c 65%, #930d1e 100%);
 }
 
 #start:focus-visible {
@@ -103,10 +104,21 @@ button:disabled {
 
 .stop-icon {
   display: none;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   background: white;
-  border-radius: 2px;
+  border-radius: 5px;
+}
+
+.record-icon {
+  color: white;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+#start[data-recording="true"] .record-icon {
+  display: none;
 }
 
 #start[data-recording="true"] .stop-icon {

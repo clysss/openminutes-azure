@@ -22,13 +22,13 @@
       <input type="checkbox" id="microphone">
       Include my microphone (to record my voice too)
     </label>
-    <p class="note">Before recording a meeting, inform the participants and obtain their consent.</p>
-
     <div class="actions">
       <button id="start" type="button" aria-label="Choose a tab and start recording" title="Choose a tab and start recording">
+        <span class="record-icon" aria-hidden="true">[REC]</span>
         <span class="stop-icon" aria-hidden="true"></span>
       </button>
     </div>
+    <p class="note">Before recording a meeting, inform the participants and obtain their consent.</p>
     <p id="status" role="status" aria-live="polite">Ready to record.</p>
     <section id="monitor" class="monitor" aria-label="Recording monitor" hidden>
       <p>Elapsed time: <strong id="elapsed">00:00:00</strong></p>
