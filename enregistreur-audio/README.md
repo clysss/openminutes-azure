@@ -1,9 +1,24 @@
-# Enregistrer le son d'un onglet Chrome
+# Bonus indépendant : enregistrer le son d'un onglet Chrome
 
 Cette page enregistre localement le son d'un onglet Chrome, éventuellement
 avec votre microphone, dans un fichier WebM. Elle ne transmet pas l'audio à
 un serveur. Informez les participants et obtenez leur accord avant d'enregistrer
 une conversation.
+
+Cet outil est totalement indépendant d'OpenMinutes et de son déploiement Azure.
+
+## Utilisation en ligne
+
+Ouvrez **<https://clysss.github.io/openminutes-azure/>** dans Chrome, puis
+suivez les instructions affichées. Aucune installation ni connexion à
+OpenMinutes n'est nécessaire.
+
+Le lien sera disponible après activation de GitHub Pages et publication du
+workflow sur `main`. Dans les paramètres du dépôt, allez dans **Settings >
+Pages**, puis choisissez **GitHub Actions** comme source. Après la fusion sur
+`main`, le workflow **Publish audio recorder** publie automatiquement les
+fichiers du dossier `enregistreur-audio`. Il peut aussi être lancé manuellement
+depuis l'onglet **Actions** sur `main`.
 
 ## Utilisation sur votre ordinateur
 

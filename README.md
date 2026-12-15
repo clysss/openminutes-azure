@@ -12,6 +12,18 @@ Le déploiement utilise le `compose.yaml` officiel d'OpenMinutes:
 - bot;
 - Whisper optionnel via le profil local.
 
+## Bonus indépendant : enregistreur audio
+
+[Ouvrir l'enregistreur audio dans Chrome](https://clysss.github.io/openminutes-azure/)
+
+Cet outil est **totalement indépendant d'OpenMinutes et de son déploiement
+Azure**. Il enregistre localement le son d'un onglet Chrome, avec microphone
+facultatif, sans serveur applicatif.
+
+Le lien sera disponible après activation de GitHub Pages et publication depuis
+`main`. Le [guide de l'enregistreur](enregistreur-audio/README.md) décrit cette
+activation ainsi que l'utilisation locale.
+
 ## Paramètres Azure
 
 - **Open Minutes Version**: `0.1` pour suivre les patches de cette branche, ou une version exacte comme `0.1.3`. Évitez `latest`.
