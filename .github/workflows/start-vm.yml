@@ -1,0 +1,77 @@
+name: Start Azure VM
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: openminutes-update
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Start the VM
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM_NAME: ${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RESOURCE_GROUP"
+          az vm start --resource-group "$RESOURCE_GROUP" --name "$VM_NAME"
+
+      - name: Check OpenMinutes after startup
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM_NAME: ${{ vars.AZURE_VM_NAME || 'openminutes-vm' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..60}; do
+            if ! agent_status=$(az vm get-instance-view \
+              --resource-group "$RESOURCE_GROUP" --name "$VM_NAME" \
+              --query 'instanceView.vmAgent.statuses[0].code' --output tsv); then
+              echo "::error::Could not check the Azure VM agent; inspect Azure VM boot diagnostics."
+              exit 1
+            fi
+            if [[ "$agent_status" == "ProvisioningState/succeeded" ]]; then
+              break
+            fi
+            if (( attempt == 60 )); then
+              echo "::error::Azure VM agent did not become ready; inspect Azure VM boot diagnostics."
+              exit 1
+            fi
+            sleep 5
+          done
+          if ! result=$(az vm run-command invoke \
+            --resource-group "$RESOURCE_GROUP" --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts @scripts/check-openminutes-startup.sh \
+            --output json); then
+            echo "::error::Could not retrieve startup logs from the VM; inspect Azure VM boot diagnostics."
+            exit 1
+          fi
+          printf '%s\n' "$result" | jq -r '.value[].message'
+          printf '%s\n' "$result" | jq -e \
+            '[.value[] | if .code == "ProvisioningState/succeeded" then
+              (.message | split("[stdout]\n")[1] // "" | split("\n[stderr]")[0])
+              elif .code == "ComponentStatus/StdOut/succeeded" then .message
+              else "" end | split("\n")[] | select(length > 0)] | last == "OPENMINUTES_START_READY"' \
+            >/dev/null || {
+              echo "::error::OpenMinutes did not confirm a successful startup; inspect the logs above."
+              exit 1
+            }

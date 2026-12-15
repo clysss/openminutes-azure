@@ -93,7 +93,7 @@ does not restore data automatically.
 
 ### Building a fork revision on the VM
 
-Each manual run of **Build OpenMinutes on Azure VM** takes the latest commit
+Each manual run of **Update from unofficial clysss/openMinutes** takes the latest commit
 on `main` in `clysss/openminutes` and builds the web, worker, and bot images on
 the existing VM. If local Whisper is active, it is also built and restarted.
 The commit is pinned for the duration of the deployment. This workflow uses
@@ -116,6 +116,24 @@ remove fork changes; rebuild the fork after a compatible update. Migrations
 may prevent rollback without a restore. Do not expose the bot's internal port
 `3001`. If a failure occurs after restarting, inspect the logs and the indicated
 backup; no automatic restore is performed.
+
+## Stopping and starting the VM
+
+Manually run **Stop and deallocate Azure VM** in GitHub Actions to shut down the
+VM gracefully and deallocate it. Compute charges stop after deallocation, but
+other resources such as disks may still incur charges. This interrupts meetings
+and processing.
+
+Run **Start Azure VM** to start it again. The workflow waits for the VM agent,
+then checks Docker, Caddy, the database, web, worker and bot containers, and
+the local web endpoint. If OpenMinutes does not become ready, the workflow
+prints recent container and service logs in GitHub Actions. These logs may
+contain sensitive information and are visible to users who can read the run;
+Azure Run Command may truncate its output.
+If the VM agent or Run Command is unavailable, inspect Azure boot diagnostics
+instead. Both workflows use the same Azure configuration and `production`
+environment as the update workflow, and share its concurrency group to avoid
+overlapping with updates and builds.
 
 ## Configuring GitHub Actions from Codespaces
 
