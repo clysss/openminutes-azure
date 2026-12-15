@@ -27,11 +27,27 @@
         <option value="Xenova/whisper-base">Base — slower, more accurate</option>
         <option value="Xenova/whisper-small" selected>Small — slowest, more accurate</option>
       </select>
-      <p class="note">Language is detected automatically. Review the transcript for errors.</p>
+    </div>
+    <div class="field">
+      <label for="language">Transcript language</label>
+      <select id="language">
+        <option value="french" selected>French</option>
+        <option value="english">English</option>
+        <option value="spanish">Spanish</option>
+        <option value="german">German</option>
+        <option value="italian">Italian</option>
+        <option value="portuguese">Portuguese</option>
+        <option value="dutch">Dutch</option>
+      </select>
+      <p class="note">Review the transcript for errors.</p>
     </div>
     <div class="transcribe-actions">
       <button id="transcribe" type="button" disabled>Transcribe</button>
       <button id="cancel" type="button" disabled>Stop</button>
+      <div id="progress-indicator" class="progress-indicator" role="status" aria-live="polite" hidden>
+        <progress id="transcription-progress" aria-label="Audio transcription progress"></progress>
+        <span id="progress-percent">Loading model...</span>
+      </div>
     </div>
     <p id="transcribe-status" role="status" aria-live="polite">Choose a saved WebM file to begin.</p>
     <label for="transcript">Transcript (editable)</label>

@@ -10,10 +10,11 @@ const script = fs.readFileSync(path.join(__dirname, "../enregistreur-audio/trans
 
 function createPage() {
   const elements = {};
-  for (const id of ["file", "player", "model", "transcribe", "cancel", "transcribe-status", "transcript", "copy", "save"]) {
+  for (const id of ["file", "player", "model", "language", "transcribe", "cancel", "transcribe-status", "transcript", "copy", "save", "progress-indicator", "transcription-progress", "progress-percent"]) {
     elements[id] = {
       value: "",
       files: [],
+      hidden: true,
       handlers: {},
       addEventListener(event, callback) { this.handlers[event] = callback; },
       removeAttribute() {},
@@ -22,6 +23,7 @@ function createPage() {
     };
   }
   elements.model.value = "Xenova/whisper-tiny";
+  elements.language.value = "french";
   const workers = [];
   let downloadName;
   let decodeResolve;
@@ -75,11 +77,20 @@ test("transcribes a selected file and preserves transcript name when selecting a
   page.select("meeting.webm");
   await page.elements.transcribe.click();
   assert.equal(page.workers[0].data.model, "Xenova/whisper-tiny");
+  assert.equal(page.workers[0].data.language, "french");
   assert.equal(page.elements.cancel.disabled, false);
+  assert.equal(page.elements["progress-indicator"].hidden, false);
+  page.workers[0].send({ type: "progress", percent: 50, text: "Half complete" });
+  assert.equal(page.elements["transcription-progress"].value, 50);
+  assert.equal(page.elements["progress-percent"].textContent, "50% of audio processed");
+  assert.equal(page.elements.transcript.value, "Half complete");
+  assert.equal(page.elements.language.disabled, true);
   assert.equal(page.elements.transcript.readOnly, true);
   page.workers[0].send({ type: "result", text: "Hello" });
   assert.equal(page.elements.transcript.value, "Hello");
   assert.equal(page.elements.transcript.readOnly, false);
+  assert.equal(page.elements.language.disabled, false);
+  assert.equal(page.elements["progress-indicator"].hidden, true);
   page.select("another.webm");
   page.elements.save.click();
   assert.equal(page.getDownloadName(), "meeting.txt");
@@ -96,6 +107,7 @@ test("cancel during decoding does not start a worker after decoding completes", 
   await pending;
   assert.equal(page.workers.length, 0);
   assert.equal(page.elements.transcribe.disabled, false);
+  assert.equal(page.elements["progress-indicator"].hidden, true);
   assert.match(page.elements["transcribe-status"].textContent, /stopped/);
 });
 
@@ -128,8 +140,10 @@ test("transcription worker uses local Whisper and reports errors", async () => {
       assert.equal(model, "Xenova/whisper-tiny");
       assert.equal(options.device, "wasm");
       return async (audio, params) => {
-        assert.equal(params.chunk_length_s, 30);
         assert.equal(params.task, "transcribe");
+        assert.equal(params.chunk_length_s, 30);
+        assert.equal(params.stride_length_s, 5);
+        assert.equal(params.language, "french");
         if (audio[0] === 0) throw new Error("Inference error");
         return { text: " Hello world " };
       };
@@ -140,9 +154,38 @@ test("transcription worker uses local Whisper and reports errors", async () => {
     },
   };
   vm.runInNewContext(workerScript, context);
-  await handler({ data: { model: "Xenova/whisper-tiny", audio: [1] } });
+  await handler({ data: { model: "Xenova/whisper-tiny", language: "french", audio: new Float32Array([1]) } });
   assert.equal(messages.at(-1).text, "Hello world");
-  await handler({ data: { model: "Xenova/whisper-tiny", audio: [0] } });
+  assert.equal(messages.filter((message) => message.type === "progress").at(-1).percent, 100);
+  await handler({ data: { model: "Xenova/whisper-tiny", language: "french", audio: new Float32Array([0]) } });
   assert.equal(loads, 1);
   assert.equal(messages.at(-1).message, "Inference error");
+});
+
+test("transcription progress follows completed audio chunks", async () => {
+  const workerScript = fs.readFileSync(path.join(__dirname, "../enregistreur-audio/transcribe-worker.js"), "utf8")
+    .replace(/^import .*;\n/, "");
+  const messages = [];
+  let handler;
+  const context = {
+    env: {},
+    pipeline: async () => async (audio) => ({ text: `segment ${audio[0]}` }),
+    self: {
+      addEventListener: (event, fn) => { handler = fn; },
+      postMessage: (message) => messages.push(message),
+    },
+  };
+  vm.runInNewContext(workerScript, context);
+  const samples = {
+    length: 16000 * 600,
+    subarray(start, end) {
+      return new Float32Array([start === 0 ? 1 : 2, end - start]);
+    },
+  };
+  await handler({ data: { model: "Xenova/whisper-tiny", language: "french", audio: samples } });
+  assert.deepEqual(
+    messages.filter((message) => message.type === "progress").map(({ percent }) => percent),
+    [0, 50, 100],
+  );
+  assert.equal(messages.at(-1).text, "segment 1 segment 2");
 });

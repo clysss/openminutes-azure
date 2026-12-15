@@ -3,12 +3,16 @@
 const fileInput = document.querySelector("#file");
 const player = document.querySelector("#player");
 const model = document.querySelector("#model");
+const language = document.querySelector("#language");
 const transcribe = document.querySelector("#transcribe");
 const cancel = document.querySelector("#cancel");
 const status = document.querySelector("#transcribe-status");
 const transcript = document.querySelector("#transcript");
 const copy = document.querySelector("#copy");
 const save = document.querySelector("#save");
+const progressIndicator = document.querySelector("#progress-indicator");
+const progressBar = document.querySelector("#transcription-progress");
+const progressPercent = document.querySelector("#progress-percent");
 
 let selectedFile = null;
 let audioUrl = null;
@@ -24,6 +28,7 @@ function setStatus(message) {
 function updateControls() {
   fileInput.disabled = running;
   model.disabled = running;
+  language.disabled = running;
   transcribe.disabled = running || !selectedFile;
   cancel.disabled = !running;
   transcript.readOnly = running;
@@ -32,6 +37,7 @@ function updateControls() {
 }
 
 function finishRun() {
+  progressIndicator.hidden = true;
   running = false;
   updateControls();
 }
@@ -90,6 +96,7 @@ transcribe.addEventListener("click", async () => {
   running = true;
   const id = ++runId;
   updateControls();
+  progressIndicator.hidden = false;
   setStatus("Decoding audio locally. Long files may take time and use substantial memory...");
 
   try {
@@ -102,6 +109,11 @@ transcribe.addEventListener("click", async () => {
         if (worker !== currentWorker || !running) return;
         if (data.type === "status") {
           setStatus(data.message);
+        } else if (data.type === "progress") {
+          progressBar.value = data.percent;
+          progressPercent.textContent = `${data.percent}% of audio processed`;
+          transcript.value = data.text;
+          updateControls();
         } else if (data.type === "result") {
           transcript.value = data.text;
           transcriptName = selectedFile.name.replace(/\.webm$/i, "");
@@ -120,7 +132,7 @@ transcribe.addEventListener("click", async () => {
         setStatus(`Could not load the transcription worker: ${event.message || "check your internet connection and try again."}`);
       });
     }
-    worker.postMessage({ model: model.value, audio: samples }, [samples.buffer]);
+    worker.postMessage({ model: model.value, language: language.value, audio: samples }, [samples.buffer]);
     setStatus("Loading transcription engine...");
   } catch (error) {
     if (id !== runId) return;

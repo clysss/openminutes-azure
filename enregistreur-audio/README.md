@@ -35,7 +35,9 @@ started manually from **Actions**, using `main`.
    another compatible player.
 8. For transcription, open the **transcription page** linked on the recorder.
    Select the saved WebM file, choose a Whisper model (Small is selected by
-   default), and click **Transcribe**.
+   default) and transcript language (French is selected by default), then click
+   **Transcribe**. Progress shows the approximate share of audio processed in
+   five-minute blocks, and recognized text appears as blocks finish.
    Review the editable result, then copy it or download it as a text file.
 
 Transcription is a separate, optional step: the saved audio file is not sent to
