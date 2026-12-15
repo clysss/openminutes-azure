@@ -30,6 +30,16 @@
       <button id="stop" type="button" disabled>Arrêter</button>
     </div>
     <p id="status" role="status" aria-live="polite">Prêt à enregistrer.</p>
+    <section id="monitor" class="monitor" aria-label="Suivi de l'enregistrement" hidden>
+      <p>Durée : <strong id="elapsed">00:00:00</strong></p>
+      <label for="tab-level">Son de l'onglet</label>
+      <meter id="tab-level" min="0" max="100" value="0">0</meter>
+      <div id="microphone-monitor" hidden>
+        <label for="microphone-level">Microphone</label>
+        <meter id="microphone-level" min="0" max="100" value="0">0</meter>
+      </div>
+      <p class="note">Les barres bougent lorsque du son est détecté.</p>
+    </section>
     <a id="download" hidden>Télécharger le dernier enregistrement</a>
     <p class="note">Un seul onglet à la fois. Gardez cette page ouverte pendant l'enregistrement. Le son reste sur cet appareil et n'est pas envoyé à un serveur. Le fichier est conservé en mémoire jusqu'au téléchargement : évitez les enregistrements très longs.</p>
   </main>

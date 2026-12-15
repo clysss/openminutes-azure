@@ -19,6 +19,10 @@ une conversation.
 7. Cliquez sur « Arrêter », puis sur « Télécharger l'enregistrement ». Le
    fichier est lisible dans Chrome et dans les lecteurs compatibles WebM.
 
+Pendant l'enregistrement, le chronomètre indique la durée écoulée. Les barres
+indiquent le niveau du son de l'onglet et, si activé, celui du microphone.
+Parlez ou lancez du son pour vérifier que la barre correspondante bouge.
+
 Gardez la page ouverte pendant l'enregistrement et téléchargez le fichier
 avant de la fermer. Un seul onglet peut être enregistré à la fois : Chrome
 demande une nouvelle autorisation à chaque enregistrement. Si vous arrêtez le

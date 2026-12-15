@@ -5,6 +5,11 @@ const stopButton = document.querySelector("#stop");
 const microphoneOption = document.querySelector("#microphone");
 const status = document.querySelector("#status");
 const download = document.querySelector("#download");
+const monitor = document.querySelector("#monitor");
+const elapsed = document.querySelector("#elapsed");
+const tabLevel = document.querySelector("#tab-level");
+const microphoneMonitor = document.querySelector("#microphone-monitor");
+const microphoneLevel = document.querySelector("#microphone-level");
 
 let activeRecorder = null;
 let downloadUrl = null;
@@ -30,6 +35,26 @@ function release(displayStream, microphoneStream, audioContext) {
   if (audioContext && audioContext.state !== "closed") {
     audioContext.close();
   }
+}
+
+function levelUpdater(audioContext, source, meter) {
+  const analyser = audioContext.createAnalyser();
+  analyser.fftSize = 2048;
+  source.connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  return () => {
+    analyser.getFloatTimeDomainData(samples);
+    const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+    const decibels = rms > 0 ? 20 * Math.log10(rms) : -Infinity;
+    meter.value = Math.max(0, Math.min(100, (decibels + 60) * 100 / 60));
+  };
+}
+
+function formatElapsed(milliseconds) {
+  const seconds = Math.floor(milliseconds / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return [hours, minutes, seconds % 60].map((value) => String(value).padStart(2, "0")).join(":");
 }
 
 startButton.addEventListener("click", async () => {
@@ -63,9 +88,14 @@ startButton.addEventListener("click", async () => {
     }
 
     const destination = audioContext.createMediaStreamDestination();
-    audioContext.createMediaStreamSource(new MediaStream(displayStream.getAudioTracks())).connect(destination);
+    const tabSource = audioContext.createMediaStreamSource(new MediaStream(displayStream.getAudioTracks()));
+    tabSource.connect(destination);
+    const updateTabLevel = levelUpdater(audioContext, tabSource, tabLevel);
+    let updateMicrophoneLevel;
     if (microphoneStream) {
-      audioContext.createMediaStreamSource(microphoneStream).connect(destination);
+      const microphoneSource = audioContext.createMediaStreamSource(microphoneStream);
+      microphoneSource.connect(destination);
+      updateMicrophoneLevel = levelUpdater(audioContext, microphoneSource, microphoneLevel);
     }
     await audioContext.resume();
 
@@ -83,6 +113,7 @@ startButton.addEventListener("click", async () => {
     const recorder = new MediaRecorder(destination.stream, { mimeType });
     const chunks = [];
     let recorderError = false;
+    let monitorTimer;
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data.size) chunks.push(event.data);
     });
@@ -94,6 +125,8 @@ startButton.addEventListener("click", async () => {
       activeRecorder = null;
       stopButton.disabled = true;
       setBusy(false);
+      clearInterval(monitorTimer);
+      monitor.hidden = true;
       release(displayStream, microphoneStream, audioContext);
       if (recorderError || chunks.length === 0) {
         setStatus("L'enregistrement a échoué ou ne contient aucune donnée. Réessayez.");
@@ -112,6 +145,17 @@ startButton.addEventListener("click", async () => {
 
     recorder.start(1000);
     activeRecorder = recorder;
+    const startedAt = performance.now();
+    elapsed.textContent = "00:00:00";
+    tabLevel.value = 0;
+    microphoneLevel.value = 0;
+    microphoneMonitor.hidden = !microphoneStream;
+    monitor.hidden = false;
+    monitorTimer = setInterval(() => {
+      elapsed.textContent = formatElapsed(performance.now() - startedAt);
+      updateTabLevel();
+      if (updateMicrophoneLevel) updateMicrophoneLevel();
+    }, 100);
     stopButton.disabled = false;
     setStatus("Enregistrement en cours. Laissez cette page ouverte.");
   } catch (error) {
