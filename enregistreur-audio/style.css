@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #17233b;
+  background: #f1f5fb;
+}
+
+body {
+  margin: 0;
+  padding: 2rem 1rem;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 8px 32px #17233b18;
+}
+
+h1 {
+  margin-top: 0;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+}
+
+li {
+  margin: 0.8rem 0;
+  line-height: 1.5;
+}
+
+.microphone {
+  display: block;
+  padding: 1rem;
+  background: #edf4ff;
+  border-radius: 0.5rem;
+}
+
+.note {
+  color: #44536b;
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+button, #download {
+  display: inline-block;
+  padding: 0.8rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 600;
+  color: white;
+  background: #175cd3;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button:disabled {
+  color: #68758a;
+  background: #e4e9f1;
+  cursor: not-allowed;
+}
+
+#download[hidden] {
+  display: none;
+}
+
+#status {
+  min-height: 1.5em;
+  font-weight: 600;
+}
