@@ -10,6 +10,12 @@ const elapsed = document.querySelector("#elapsed");
 const tabLevel = document.querySelector("#tab-level");
 const microphoneMonitor = document.querySelector("#microphone-monitor");
 const microphoneLevel = document.querySelector("#microphone-level");
+const defaultTitle = document.title;
+
+// Shared-audio support cannot be checked without opening the capture picker.
+const desktopChromium = /(?:Chrome|Chromium)\//.test(navigator.userAgent) &&
+  !/Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+document.querySelector("#browser-warning").hidden = desktopChromium;
 
 let activeRecorder = null;
 let downloadUrl = null;
@@ -119,6 +125,8 @@ startButton.addEventListener("click", async () => {
     });
     recorder.addEventListener("error", () => {
       recorderError = true;
+      clearInterval(monitorTimer);
+      document.title = defaultTitle;
       setStatus("L'enregistrement a échoué. Vérifiez les autorisations et réessayez.");
     });
     recorder.addEventListener("stop", () => {
@@ -126,6 +134,7 @@ startButton.addEventListener("click", async () => {
       stopButton.disabled = true;
       setBusy(false);
       clearInterval(monitorTimer);
+      document.title = defaultTitle;
       monitor.hidden = true;
       release(displayStream, microphoneStream, audioContext);
       if (recorderError || chunks.length === 0) {
@@ -147,12 +156,14 @@ startButton.addEventListener("click", async () => {
     activeRecorder = recorder;
     const startedAt = performance.now();
     elapsed.textContent = "00:00:00";
+    document.title = `REC ${elapsed.textContent} - ${defaultTitle}`;
     tabLevel.value = 0;
     microphoneLevel.value = 0;
     microphoneMonitor.hidden = !microphoneStream;
     monitor.hidden = false;
     monitorTimer = setInterval(() => {
       elapsed.textContent = formatElapsed(performance.now() - startedAt);
+      document.title = `REC ${elapsed.textContent} - ${defaultTitle}`;
       updateTabLevel();
       if (updateMicrophoneLevel) updateMicrophoneLevel();
     }, 100);

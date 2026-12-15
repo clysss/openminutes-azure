@@ -7,6 +7,11 @@ une conversation.
 
 Cet outil est totalement indépendant d'OpenMinutes et de son déploiement Azure.
 
+Utilisez Chrome ou Edge sur ordinateur. Un avertissement visible apparaît dans
+les autres navigateurs, notamment Firefox et Safari, qui ne permettent pas cette
+capture audio d'onglet. La détection du navigateur est indicative ; les
+autorisations de partage restent nécessaires.
+
 ## Utilisation en ligne
 
 Ouvrez **<https://clysss.github.io/openminutes-azure/>** dans Chrome, puis
@@ -37,6 +42,9 @@ depuis l'onglet **Actions** sur `main`.
 Pendant l'enregistrement, le chronomètre indique la durée écoulée. Les barres
 indiquent le niveau du son de l'onglet et, si activé, celui du microphone.
 Parlez ou lancez du son pour vérifier que la barre correspondante bouge.
+L'onglet porte une icône en forme de gros rond rouge. Son titre affiche
+`REC` et la durée pendant l'enregistrement, puis revient au titre habituel à
+l'arrêt ou en cas d'erreur.
 
 Gardez la page ouverte pendant l'enregistrement et téléchargez le fichier
 avant de la fermer. Un seul onglet peut être enregistré à la fois : Chrome
@@ -45,8 +53,8 @@ partage depuis Chrome, l'enregistrement s'arrête également. Le fichier est
 conservé en mémoire jusqu'au téléchargement : évitez les enregistrements très
 longs.
 
-Pour héberger la page, publiez les trois fichiers `index.html`, `style.css`
-et `recorder.js` sur un serveur HTTPS. L'accès par `localhost` est aussi
+Pour héberger la page, publiez les fichiers `index.html`, `style.css`,
+`recorder.js` et `favicon.svg` sur un serveur HTTPS. L'accès par `localhost` est aussi
 autorisé ; une adresse HTTP distante ne permet pas la capture. Aucun service
 serveur particulier n'est nécessaire.
 

@@ -10,10 +10,32 @@ const element = { addEventListener() {} };
 const context = vm.createContext({
   document: { querySelector: () => element },
   window: { addEventListener() {} },
+  navigator: { userAgent: "Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36" },
 });
 const script = fs.readFileSync(path.join(__dirname, "../enregistreur-audio/recorder.js"), "utf8");
 vm.runInContext(script, context);
 const { formatElapsed, levelUpdater } = vm.runInContext("({ formatElapsed, levelUpdater })", context);
+
+test("browser warning is visible outside desktop Chromium browsers", () => {
+  const cases = [
+    ["Mozilla/5.0 Firefox/146.0", true],
+    ["Mozilla/5.0 Version/26.0 Safari/605.1.15", true],
+    ["Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36", false],
+    ["Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0", false],
+    ["Mozilla/5.0 Chromium/143.0.0.0", false],
+    ["Mozilla/5.0 (iPhone) CriOS/143.0.0.0 Mobile Safari/604.1", true],
+    ["Mozilla/5.0 (Linux; Android 15) Chrome/143.0.0.0 Mobile Safari/537.36", true],
+  ];
+  for (const [userAgent, expectedWarning] of cases) {
+    const warning = { hidden: true };
+    vm.runInNewContext(script, {
+      document: { querySelector: (selector) => selector === "#browser-warning" ? warning : element },
+      window: { addEventListener() {} },
+      navigator: { userAgent },
+    });
+    assert.equal(!warning.hidden, expectedWarning, userAgent);
+  }
+});
 
 test("elapsed time includes minutes and hours", () => {
   assert.equal(formatElapsed(0), "00:00:00");

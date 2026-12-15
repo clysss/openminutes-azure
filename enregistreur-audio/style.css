@@ -25,6 +25,15 @@ h1 {
   font-size: clamp(1.6rem, 5vw, 2.2rem);
 }
 
+.browser-warning {
+  padding: 1rem;
+  border: 2px solid #b42318;
+  border-radius: 0.5rem;
+  background: #fff0ee;
+  color: #8a1c13;
+  line-height: 1.5;
+}
+
 li {
   margin: 0.8rem 0;
   line-height: 1.5;
