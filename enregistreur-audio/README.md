@@ -34,7 +34,8 @@ started manually from **Actions**, using `main`.
    select **Download record**. Play the WebM file in Chrome or
    another compatible player.
 8. For transcription, open the **transcription page** linked on the recorder.
-   Select the saved WebM file, choose a Whisper model, and click **Transcribe**.
+   Select the saved WebM file, choose a Whisper model (Small is selected by
+   default), and click **Transcribe**.
    Review the editable result, then copy it or download it as a text file.
 
 Transcription is a separate, optional step: the saved audio file is not sent to

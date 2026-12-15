@@ -13,8 +13,7 @@
   <main>
     <a class="back-link" href="index.html">← Back to recorder</a>
     <h1>Transcribe a recording</h1>
-    <p>Step 2: select the WebM file you downloaded from the recorder. Transcription runs on your device, separately from recording.</p>
-    <p class="note">The first run downloads code and a speech model from jsDelivr and Hugging Face. Your audio and transcript are not uploaded. Downloads require internet access and may be large. Long recordings can use substantial memory and take a long time.</p>
+    <p class="note">Audio stays on your device. Long recordings may take substantial time and memory.</p>
 
     <div class="field">
       <label for="file">Recording (.webm)</label>
@@ -26,9 +25,9 @@
       <select id="model">
         <option value="Xenova/whisper-tiny">Tiny — fastest, less accurate</option>
         <option value="Xenova/whisper-base">Base — slower, more accurate</option>
-        <option value="Xenova/whisper-small">Small — slowest, more accurate</option>
+        <option value="Xenova/whisper-small" selected>Small — slowest, more accurate</option>
       </select>
-      <p class="note">Speech language is detected automatically. Transcripts may contain errors; review them before use.</p>
+      <p class="note">Language is detected automatically. Review the transcript for errors.</p>
     </div>
     <div class="transcribe-actions">
       <button id="transcribe" type="button" disabled>Transcribe</button>
@@ -41,7 +40,7 @@
       <button id="copy" type="button" disabled>Copy</button>
       <button id="save" type="button" disabled>Download .txt</button>
     </div>
-    <p class="note">Download your transcript before closing or refreshing this page. Stopping transcription discards the current run but keeps the saved recording.</p>
+    <p class="note">Download your transcript before closing this page.</p>
   </main>
 </body>
 </html>

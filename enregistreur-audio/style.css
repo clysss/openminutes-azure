@@ -138,12 +138,6 @@ button:disabled {
 }
 
 .transcribe-link {
-  margin: 1.5rem 0;
-  text-align: center;
-  line-height: 1.5;
-}
-
-.transcribe-link a {
   color: #a90f23;
   font-weight: 600;
 }
