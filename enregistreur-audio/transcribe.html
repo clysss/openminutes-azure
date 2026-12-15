@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transcribe a recording</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="transcribe.css">
+  <script src="transcribe.js" defer></script>
+</head>
+<body>
+  <main>
+    <a class="back-link" href="index.html">← Back to recorder</a>
+    <h1>Transcribe a recording</h1>
+    <p>Step 2: select the WebM file you downloaded from the recorder. Transcription runs on your device, separately from recording.</p>
+    <p class="note">The first run downloads code and a speech model from jsDelivr and Hugging Face. Your audio and transcript are not uploaded. Downloads require internet access and may be large. Long recordings can use substantial memory and take a long time.</p>
+
+    <div class="field">
+      <label for="file">Recording (.webm)</label>
+      <input id="file" type="file" accept=".webm,audio/webm,video/webm">
+      <audio id="player" controls preload="metadata" hidden></audio>
+    </div>
+    <div class="field">
+      <label for="model">Whisper model</label>
+      <select id="model">
+        <option value="Xenova/whisper-tiny">Tiny — fastest, less accurate</option>
+        <option value="Xenova/whisper-base">Base — slower, more accurate</option>
+        <option value="Xenova/whisper-small">Small — slowest, more accurate</option>
+      </select>
+      <p class="note">Speech language is detected automatically. Transcripts may contain errors; review them before use.</p>
+    </div>
+    <div class="transcribe-actions">
+      <button id="transcribe" type="button" disabled>Transcribe</button>
+      <button id="cancel" type="button" disabled>Stop</button>
+    </div>
+    <p id="transcribe-status" role="status" aria-live="polite">Choose a saved WebM file to begin.</p>
+    <label for="transcript">Transcript (editable)</label>
+    <textarea id="transcript" rows="12" placeholder="Your transcript will appear here."></textarea>
+    <div class="transcribe-actions">
+      <button id="copy" type="button" disabled>Copy</button>
+      <button id="save" type="button" disabled>Download .txt</button>
+    </div>
+    <p class="note">Download your transcript before closing or refreshing this page. Stopping transcription discards the current run but keeps the saved recording.</p>
+  </main>
+</body>
+</html>

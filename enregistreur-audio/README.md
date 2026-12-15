@@ -33,6 +33,18 @@ started manually from **Actions**, using `main`.
 7. The same red button now contains a **white square**. Click it to stop, then
    select **Download record**. Play the WebM file in Chrome or
    another compatible player.
+8. For transcription, open the **transcription page** linked on the recorder.
+   Select the saved WebM file, choose a Whisper model, and click **Transcribe**.
+   Review the editable result, then copy it or download it as a text file.
+
+Transcription is a separate, optional step: the saved audio file is not sent to
+a transcription server. The first run downloads Transformers.js from jsDelivr
+and the selected Whisper model from Hugging Face; these providers receive
+normal download requests, including your IP address. Internet access is needed
+for those downloads. Long files must be decoded in memory and can require
+substantial RAM and time; a browser failure may lose an unsaved transcript.
+Save the original recording first, and save the transcript before closing the
+page. Whisper can make mistakes; review the output.
 
 During recording, the timer shows elapsed time. Separate bars show tab audio
 and microphone levels (if enabled). Speak or play audio to check that the
@@ -45,8 +57,8 @@ Only one tab can be recorded at a time; Chrome requires permission for each
 recording. Stopping sharing in Chrome also stops the recording. The recording
 is held in memory until downloaded: avoid very long recordings.
 
-To host elsewhere, publish `index.html`, `style.css`, `recorder.js`, and
-`favicon.svg` on an HTTPS server. `localhost` also works; remote HTTP addresses
+To host elsewhere, publish the contents of this directory on an HTTPS server,
+including the transcription page and its scripts. `localhost` also works; remote HTTP addresses
 do not allow capture. No application server is needed.
 
 If no audio is captured, check that you selected a **Chrome Tab** and enabled

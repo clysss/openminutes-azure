@@ -1,0 +1,64 @@
+.back-link {
+  color: #a90f23;
+  display: inline-block;
+  margin-bottom: 1.25rem;
+}
+
+.field {
+  margin: 1.5rem 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+input, select, textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}
+
+input, select {
+  padding: 0.65rem;
+  border: 1px solid #aeb9ca;
+  border-radius: 0.5rem;
+  background: white;
+}
+
+audio:not([hidden]) {
+  display: block;
+  margin-top: 1rem;
+  width: 100%;
+}
+
+textarea {
+  display: block;
+  padding: 0.75rem;
+  border: 1px solid #aeb9ca;
+  border-radius: 0.5rem;
+  resize: vertical;
+}
+
+.transcribe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.transcribe-actions button:not(:disabled) {
+  background: #d51f32;
+}
+
+.transcribe-actions button:focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 3px;
+}
+
+#transcribe-status {
+  min-height: 1.5em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
