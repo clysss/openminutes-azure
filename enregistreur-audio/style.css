@@ -118,6 +118,25 @@ button:disabled {
   display: none;
 }
 
+#download:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: fit-content;
+  margin: 0 auto;
+  background: #d51f32;
+}
+
+#download:hover {
+  background: #a90f23;
+}
+
+#download:focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 3px;
+}
+
 #status {
   min-height: 1.5em;
   font-weight: 600;

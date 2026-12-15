@@ -31,7 +31,7 @@ started manually from **Actions**, using `main`.
    sharing dialog, select **Chrome Tab**, choose your tab, enable **Also share
    tab audio**, then click **Share**. Allow microphone access if requested.
 7. The same red button now contains a **white square**. Click it to stop, then
-   select **Download the latest recording**. Play the WebM file in Chrome or
+   select **Download record**. Play the WebM file in Chrome or
    another compatible player.
 
 During recording, the timer shows elapsed time. Separate bars show tab audio
