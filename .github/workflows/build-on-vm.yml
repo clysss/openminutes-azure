@@ -1,4 +1,4 @@
-name: Build OpenMinutes on Azure VM
+name: Update from unofficial clysss/openMinutes
 
 on:
   workflow_dispatch:
